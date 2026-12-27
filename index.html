@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Splendor Duel — Treinador Tático</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg-0: #080d1a;
+      --bg-1: #0f172a;
+      --bg-2: #182238;
+      --bg-3: #22304d;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-gold: rgba(234, 179, 8, 0.45);
+      --text-1: #f8fafc;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+      --gold: #f59e0b;
+      --gold-bright: #fde047;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --purple: #a855f7;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(circle at top center, #14203b 0%, var(--bg-0) 68%);
+      color: var(--text-1);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.02em;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+    .brand-badge {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      padding: 2px 6px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 6px 9px; border-radius: var(--radius-sm);
+      background: var(--bg-2); border: 1px solid var(--border);
+      color: var(--text-2); font-size: 12px; font-weight: 600;
+      min-height: 34px;
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--bg-3); color: var(--text-1); }
+    .icon-btn.active { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc; }
+    .icon-btn.gold { background: rgba(245, 158, 11, 0.16); border-color: var(--border-gold); color: var(--gold-bright); }
+    .icon-btn span.lbl { display: none; }
+    @media (min-width: 680px) { .icon-btn span.lbl { display: inline; } }
+
+    /* Turn & Status Banner */
+    .status-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 12px;
+      background: linear-gradient(90deg, rgba(24,34,56,0.9), rgba(15,23,42,0.9));
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .turn-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    }
+    .turn-pill.you { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .turn-pill.bot { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+    .bot-thought {
+      color: var(--text-2); font-size: 12px; flex: 1; text-align: right;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Main Responsive Shell */
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 10px 92px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 1024px) {
+      .app-shell {
+        grid-template-columns: minmax(0, 1.38fr) minmax(350px, 0.92fr);
+        padding: 14px 16px 24px;
+        gap: 14px;
+        align-items: start;
+      }
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      box-shadow: var(--shadow);
+    }
+    .panel-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .panel-title {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-3); display: flex; align-items: center; gap: 6px;
+    }
+
+    /* Player / Bot HUD Bars */
+    .hud-grid {
+      display: grid; grid-template-columns: 1fr; gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .hud-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .player-card {
+      background: rgba(24, 34, 56, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      position: relative;
+    }
+    .player-card.active-turn {
+      border-color: rgba(16, 185, 129, 0.65);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+    }
+    .player-card.bot-turn {
+      border-color: rgba(244, 63, 94, 0.65);
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.25);
+    }
+    .p-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 6px;
+    }
+    .p-name { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .p-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .stat-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      background: var(--bg-1); border: 1px solid var(--border);
+    }
+    .stat-chip.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.6); color: var(--gold-bright); }
+    .stat-chip.danger { background: rgba(244, 63, 94, 0.22); border-color: rgba(244, 63, 94, 0.65); color: #fda4af; animation: pulseBorder 1.5s infinite; }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 4px rgba(244, 63, 94, 0); }
+    }
+
+    /* Victory Progress Bars */
+    .vic-bars {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px;
+    }
+    .vic-item { background: rgba(8, 13, 26, 0.55); border-radius: 6px; padding: 4px 6px; }
+    .vic-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-3); font-weight: 600; margin-bottom: 3px; }
+    .vic-track { height: 4px; background: rgba(148,163,184,0.18); border-radius: 999px; overflow: hidden; }
+    .vic-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .vic-fill.pts { background: linear-gradient(90deg, #38bdf8, #818cf8); }
+    .vic-fill.crn { background: linear-gradient(90deg, #f59e0b, #fde047); }
+    .vic-fill.col { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+
+    /* Resource Row (Tokens + Bonuses) */
+    .res-row {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    }
+    .res-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 6px; border-radius: 7px;
+      background: rgba(8, 13, 26, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 11.5px; font-weight: 700;
+    }
+    .res-pill .b-cnt {
+      font-size: 10px; padding: 0 4px; border-radius: 4px;
+      background: rgba(255,255,255,0.12); color: #fff; margin-left: 1px;
+    }
+    .res-pill .cp-cnt {
+      font-size: 9.5px; color: var(--gold-bright); margin-left: 1px;
+    }
+
+    /* Gem Dots & Spheres */
+    .gem-dot {
+      width: 13px; height: 13px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.45), inset 2px 2px 3px rgba(255,255,255,0.45);
+    }
+    .g-black { background: radial-gradient(circle at 32% 30%, #64748b, #1e293b 55%, #020617); border: 1px solid #475569; }
+    .g-red   { background: radial-gradient(circle at 32% 30%, #fca5a5, #ef4444 48%, #7f1d1d); border: 1px solid #f87171; }
+    .g-green { background: radial-gradient(circle at 32% 30%, #86efac, #10b981 48%, #064e3b); border: 1px solid #34d399; }
+    .g-blue  { background: radial-gradient(circle at 32% 30%, #93c5fd, #2563eb 48%, #1e3a8a); border: 1px solid #60a5fa; }
+    .g-white { background: radial-gradient(circle at 32% 30%, #ffffff, #e2e8f0 58%, #94a3b8); border: 1px solid #f8fafc; }
+    .g-pearl { background: radial-gradient(circle at 32% 30%, #fff1f2, #f472b6 55%, #9d174d); border: 1px solid #fbcfe8; }
+    .g-gold  { background: radial-gradient(circle at 32% 30%, #fef08a, #eab308 50%, #854d0e); border: 1px solid #fde047; }
+    .g-joker { background: conic-gradient(#ef4444, #eab308, #10b981, #3b82f6, #a855f7, #ef4444); border: 1px solid #fff; }
+    .g-points { background: radial-gradient(circle at 32% 30%, #cbd5e1, #475569); border: 1px solid #94a3b8; }
+
+    /* 5x5 Gem Board */
+    .board-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 332px;
+      padding: 9px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #2b2119, #1b1410);
+      border: 2px solid rgba(217, 169, 98, 0.35);
+      box-shadow: inset 0 2px 12px rgba(0,0,0,0.65), 0 6px 18px rgba(0,0,0,0.4);
+      position: relative;
+    }
+    .board-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      background: rgba(12, 10, 9, 0.55);
+      border: 1px solid rgba(217, 169, 98, 0.16);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      padding: 0;
+    }
+    .board-cell.center-cell {
+      border-color: rgba(234, 179, 8, 0.5);
+      box-shadow: inset 0 0 8px rgba(234, 179, 8, 0.18);
+    }
+    .board-cell .spiral-idx {
+      position: absolute; bottom: 2px; right: 4px;
+      font-size: 8.5px; color: rgba(217, 169, 98, 0.28); pointer-events: none; font-weight: 700;
+    }
+    .board-token {
+      width: 78%; height: 78%; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.55), inset -3px -3px 6px rgba(0,0,0,0.45), inset 3px 3px 5px rgba(255,255,255,0.4);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+    .board-token::after {
+      content: ''; position: absolute; width: 32%; height: 32%; top: 18%; left: 20%;
+      border-radius: 50%; background: rgba(255,255,255,0.38); filter: blur(1px);
+    }
+    .board-cell.selected {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55);
+    }
+    .board-cell.selected .board-token { transform: scale(1.08); }
+    .board-cell.hint-cell {
+      border-color: #fde047;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.75);
+      background: rgba(253, 224, 71, 0.18);
+    }
+    .board-cell.selectable:hover .board-token { transform: scale(1.06); }
+    .board-cell.dimmed { opacity: 0.32; }
+
+    .board-controls {
+      width: 100%; max-width: 332px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .action-bar {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .btn-primary {
+      flex: 1; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff; font-weight: 700; font-size: 12.5px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+    }
+    .btn-primary.success { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 3px 10px rgba(16, 185, 129, 0.35); }
+    .btn-primary.gold { background: linear-gradient(135deg, #d97706, #eab308); color: #0b1120; }
+    .btn-secondary {
+      min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm);
+      background: var(--bg-2); border: 1px solid var(--border);
+      color: var(--text-1); font-weight: 600; font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-3); }
+    .btn-secondary.active-mode { border-color: var(--gold-bright); background: rgba(245,158,11,0.18); color: var(--gold-bright); }
+
+    /* Privilege & Pool Bar */
+    .pool-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; max-width: 332px;
+      padding: 6px 9px; border-radius: 9px;
+      background: rgba(8, 13, 26, 0.65); border: 1px solid var(--border);
+      font-size: 11.5px; color: var(--text-2);
+    }
+
+    /* Card Pyramid */
+    .pyramid { display: flex; flex-direction: column; gap: 8px; }
+    .tier-row {
+      display: flex; align-items: stretch; gap: 6px;
+      overflow-x: auto; padding-bottom: 3px;
+      scrollbar-width: thin;
+    }
+    .deck-card {
+      flex: 0 0 54px; min-height: 98px;
+      border-radius: 9px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      border: 1.5px dashed rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.7);
+      font-size: 11px; font-weight: 700; color: var(--text-2);
+      position: relative;
+    }
+    .deck-card.t3 { background: linear-gradient(160deg, #172554, #0f172a); border-color: rgba(96, 165, 250, 0.45); }
+    .deck-card.t2 { background: linear-gradient(160deg, #422006, #1c1917); border-color: rgba(250, 204, 21, 0.45); }
+    .deck-card.t1 { background: linear-gradient(160deg, #064e3b, #0f172a); border-color: rgba(52, 211, 153, 0.45); }
+    .deck-card.reserve-target { border-style: solid; border-color: var(--gold-bright); box-shadow: 0 0 12px rgba(250, 204, 21, 0.35); }
+
+    .jewel-card {
+      flex: 1 0 92px; max-width: 132px; min-height: 98px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+      border: 1.5px solid var(--border);
+      padding: 6px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; text-align: left;
+      overflow: hidden;
+    }
+    .jewel-card.affordable {
+      border-color: rgba(16, 185, 129, 0.8);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.22);
+    }
+    .jewel-card.hint-card {
+      border-color: #fde047 !important;
+      box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.75), 0 0 16px rgba(253, 224, 71, 0.35) !important;
+    }
+    .jewel-card.reserve-target {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+    .jc-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 3px;
+      padding: 2px 4px; margin: -6px -6px 4px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .jc-top.c-black  { background: linear-gradient(90deg, rgba(51,65,85,0.85), rgba(15,23,42,0.85)); }
+    .jc-top.c-red    { background: linear-gradient(90deg, rgba(185,28,28,0.82), rgba(127,29,29,0.75)); }
+    .jc-top.c-green  { background: linear-gradient(90deg, rgba(4,120,87,0.82), rgba(6,78,59,0.75)); }
+    .jc-top.c-blue   { background: linear-gradient(90deg, rgba(29,78,216,0.82), rgba(30,58,138,0.75)); }
+    .jc-top.c-white  { background: linear-gradient(90deg, rgba(203,213,225,0.85), rgba(148,163,184,0.75)); color: #0f172a; }
+    .jc-top.c-joker  { background: linear-gradient(90deg, rgba(168,85,247,0.75), rgba(236,72,153,0.75), rgba(59,130,246,0.75)); }
+    .jc-top.c-points { background: linear-gradient(90deg, rgba(180,83,9,0.85), rgba(120,53,15,0.8)); }
+
+    .jc-pts { font-size: 14px; font-weight: 900; min-width: 14px; }
+    .jc-crowns { font-size: 10.5px; color: #fde047; font-weight: 800; letter-spacing: -1px; }
+    .jc-bonus { display: flex; align-items: center; gap: 2px; }
+    .jc-ability {
+      font-size: 10px; font-weight: 700; color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.24); border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 5px; padding: 1px 4px; align-self: flex-start; margin-bottom: 4px;
+    }
+    .jc-costs {
+      display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto;
+    }
+    .cost-chip {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 1px 4px; border-radius: 5px; font-size: 10.5px; font-weight: 800;
+      background: rgba(8, 13, 26, 0.78); border: 1px solid rgba(148,163,184,0.22);
+    }
+    .cost-chip.paid { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .cost-chip.missing { border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .cost-chip .gem-dot { width: 9px; height: 9px; }
+
+    /* Royals Row */
+    .royals-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .royal-card {
+      background: linear-gradient(155deg, rgba(88, 28, 135, 0.45), rgba(30, 27, 75, 0.85));
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      border-radius: 9px; padding: 6px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+    }
+    .royal-card.taken { opacity: 0.28; filter: grayscale(1); }
+    .royal-pts { font-size: 14px; font-weight: 900; color: var(--gold-bright); }
+    .royal-ab { font-size: 10px; color: var(--text-2); font-weight: 600; }
+
+    /* Reserved Cards Strip */
+    .reserved-strip {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;
+    }
+    .reserved-mini {
+      flex: 1 0 88px; max-width: 145px;
+    }
+    .hidden-card {
+      min-height: 44px; border-radius: 8px;
+      background: repeating-linear-gradient(45deg, #1e293b, #1e293b 6px, #0f172a 6px, #0f172a 12px);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10.5px; color: var(--text-3); font-weight: 600; padding: 4px 8px;
+    }
+
+    /* Tactical Coach & Analytics Tabs */
+    .tab-bar {
+      display: flex; gap: 4px; background: rgba(8, 13, 26, 0.7);
+      padding: 4px; border-radius: 9px; margin-bottom: 8px;
+    }
+    .tab-btn {
+      flex: 1; padding: 6px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 700;
+      color: var(--text-3); text-align: center;
+    }
+    .tab-btn.active { background: var(--bg-3); color: var(--text-1); }
+
+    .coach-card {
+      background: rgba(24, 34, 56, 0.65); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 10px; margin-bottom: 6px;
+    }
+    .coach-card.best { border-color: var(--border-gold); background: rgba(245, 158, 11, 0.08); }
+    .coach-rank {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-weight: 700; font-size: 12px; margin-bottom: 3px;
+    }
+    .coach-desc { font-size: 11.5px; color: var(--text-2); }
+
+    /* Bag Probability Bars */
+    .bag-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .bag-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(8, 13, 26, 0.55); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; font-size: 12px;
+    }
+    .bag-left { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .bag-pct { font-size: 11px; color: var(--accent); font-weight: 700; }
+
+    /* History List */
+    .history-list {
+      max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+    }
+    .hist-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(8, 13, 26, 0.55); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; font-size: 11.5px;
+    }
+    .hist-who { font-weight: 800; font-size: 10.5px; padding: 1px 5px; border-radius: 4px; }
+    .hist-who.you { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .hist-who.bot { background: rgba(244,63,94,0.2); color: #fda4af; }
+    .hist-jump {
+      font-size: 10.5px; color: var(--accent); font-weight: 700; padding: 3px 6px;
+      border-radius: 5px; background: rgba(56,189,248,0.12); white-space: nowrap;
+    }
+
+    /* Mobile Sticky Bottom Bar */
+    .mobile-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: rgba(11, 17, 32, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; gap: 6px;
+    }
+    @media (min-width: 1024px) { .mobile-dock { display: none; } }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto;
+      background: var(--bg-1); border: 1px solid var(--border-gold);
+      border-radius: 14px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    }
+    .modal-title { font-size: 16px; font-weight: 800; color: var(--gold-bright); margin: 0 0 6px; }
+    .modal-sub { font-size: 12.5px; color: var(--text-2); margin: 0 0 12px; }
+    .choice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .choice-btn {
+      padding: 10px; border-radius: 10px; background: var(--bg-2);
+      border: 1.5px solid var(--border); text-align: left;
+      display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: var(--gold-bright); background: var(--bg-3); }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      z-index: 70; opacity: 0; pointer-events: none;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--border-gold);
+      color: var(--text-1); padding: 8px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Settings Form */
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 5px; }
+    .seg-control { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .seg-btn {
+      padding: 8px 6px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      background: var(--bg-2); border: 1px solid var(--border); color: var(--text-2);
+    }
+    .seg-btn.active { background: rgba(56,189,248,0.2); border-color: #38bdf8; color: #fff; }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: 8px; background: rgba(8,13,26,0.55); border: 1px solid var(--border);
+      margin-bottom: 8px; font-size: 12.5px;
+    }
+
+    .threat-banner {
+      background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3; border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 600;
+      display: none; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .threat-banner.show { display: flex; }
+
+    .small-muted { font-size: 11px; color: var(--text-3); }
+    .flex-col { display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M2 9l4-5h12l4 5-10 12L2 9z" fill="rgba(250,204,21,0.2)"/>
+        <path d="M2 9h20M6 4l4 5 2 12 2-12 4-5"/>
+      </svg>
+      <span>Splendor Duel</span>
+      <span class="brand-badge" id="diff-badge">Tático</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn gold" id="btn-hint-top" title="Pedir dica tática">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        <span class="lbl">Dica</span>
+      </button>
+      <button class="icon-btn" id="btn-undo-top" title="Desfazer último turno">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <span class="lbl">Desfazer</span>
+      </button>
+      <button class="icon-btn" id="btn-sound" title="Alternar som">
+        <svg id="sound-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-setup" title="Configurações e Nova Partida">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="lbl">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Turn & Bot Explanation Strip -->
+  <div class="status-strip">
+    <span class="turn-pill you" id="turn-pill">Sua vez • Turno 1</span>
+    <span class="bot-thought" id="bot-thought">Selecione até 3 gemas em linha ou compre/reserve uma carta.</span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="app-shell">
+    <!-- Left Column: HUD + Pyramid + Royals -->
+    <section class="flex-col">
+      <!-- Threat Alert Banner -->
+      <div class="threat-banner" id="threat-banner">
+        <span>⚠️</span>
+        <span id="threat-text"></span>
+      </div>
+
+      <!-- Players HUD -->
+      <div class="hud-grid">
+        <div class="player-card active-turn" id="hud-you"></div>
+        <div class="player-card" id="hud-bot"></div>
+      </div>
+
+      <!-- Jewel Pyramid -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <div class="panel-title">
+            <span>💎 Pirâmide de Joias</span>
+            <span class="small-muted" id="pyramid-hint">(toque em uma carta para comprar ou reservar)</span>
+          </div>
+        </div>
+        <div class="pyramid" id="pyramid-area"></div>
+      </div>
+
+      <!-- Royal Cards -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <div class="panel-title">👑 Cartas Reais (3ª e 6ª Coroa)</div>
+          <span class="small-muted">Efeito imediato ao conquistar</span>
+        </div>
+        <div class="royals-row" id="royals-area"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: 5x5 Board + Tactical Trainer Panel -->
+    <section class="flex-col">
+      <!-- 5x5 Gem Board -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <div class="panel-title">🎯 Tabuleiro 5×5 (Espiral)</div>
+          <span class="small-muted" id="mode-indicator">Modo normal</span>
+        </div>
+        <div class="board-wrap">
+          <div class="pool-strip">
+            <span>📜 Privilégios no tabuleiro: <strong id="pool-priv-count">2</strong>/3</span>
+            <span>🎒 Sacola: <strong id="bag-count-top">0</strong></span>
+          </div>
+          <div class="board-grid" id="board-grid"></div>
+          <div class="board-controls">
+            <div class="action-bar">
+              <button class="btn-primary success" id="btn-confirm-gems" disabled>Pegar Gemas (0)</button>
+              <button class="btn-secondary" id="btn-clear-sel" disabled>Limpar</button>
+            </div>
+            <div class="action-bar">
+              <button class="btn-secondary" id="btn-use-priv" style="flex:1;">📜 Usar Privilégio</button>
+              <button class="btn-secondary" id="btn-replenish" style="flex:1;">🎒 Repor (+1 Priv. Bot)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tactical Trainer, Bag Tracker & History -->
+      <div class="panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="coach">🧠 Assistente</button>
+          <button class="tab-btn" data-tab="bag">🎒 Sacola (%)</button>
+          <button class="tab-btn" data-tab="history">📜 Histórico</button>
+        </div>
+        <div id="tab-coach"></div>
+        <div id="tab-bag" style="display:none;"></div>
+        <div id="tab-history" style="display:none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Quick Dock -->
+  <div class="mobile-dock">
+    <button class="btn-primary success" id="dock-confirm" disabled style="flex:1.4;">Pegar (0)</button>
+    <button class="btn-secondary" id="dock-priv">📜 Priv.</button>
+    <button class="btn-secondary" id="dock-hint">💡 Dica</button>
+    <button class="btn-secondary" id="dock-undo">↩️</button>
+  </div>
+
+  <!-- Interactive Modal (Card Action, Joker Color, Steal, Royal, Discard, Setup, Victory) -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-box" id="modal-content"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== PWA SERVICE WORKER (OFFLINE ANDROID) ====================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // ==================== CONSTANTS & OFFICIAL 67-CARD DATABASE ====================
+    const GEM_COLORS = ['black', 'red', 'green', 'blue', 'white'];
+    const ALL_TOKENS = ['black', 'red', 'green', 'blue', 'white', 'pearl', 'gold'];
+    const COLOR_LABEL = {
+      black: 'Preto', red: 'Vermelho', green: 'Verde', blue: 'Azul',
+      white: 'Branco', pearl: 'Pérola', gold: 'Ouro', joker: 'Coringa', points: 'Pontos'
+    };
+    const ABILITY_LABEL = {
+      turn: '↻ Turno Extra',
+      take_same: '💎 +1 Mesma Cor',
+      steal: '🤏 Roubar Ficha',
+      privilege: '📜 +1 Privilégio',
+      joker: '🌈 1 Cor',
+      joker_turn: '🌈 1 Cor + Turno'
+    };
+    const SPIRAL = [
+      [2,2],[2,1],[3,1],[3,2],[3,3],[2,3],[1,3],[1,2],[1,1],
+      [1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[3,4],
+      [2,4],[1,4],[0,4],[0,3],[0,2],[0,1],[0,0]
+    ];
+
+    // Exact 67 Jewel Cards from Splendor_Duel_Card_List-v3.pdf
+    const RAW_CARDS = [
+      // LEVEL 1 (30 cards)
+      { id:'L1-01', lvl:1, color:'black', pts:0, bonus:1, ability:null, crowns:0, cost:{red:1,green:1,blue:1,white:1} },
+      { id:'L1-02', lvl:1, color:'black', pts:0, bonus:1, ability:'turn', crowns:0, cost:{pearl:1,blue:2,white:2} },
+      { id:'L1-03', lvl:1, color:'black', pts:0, bonus:1, ability:'take_same', crowns:0, cost:{red:2,green:2} },
+      { id:'L1-04', lvl:1, color:'black', pts:1, bonus:1, ability:null, crowns:0, cost:{green:3,blue:2} },
+      { id:'L1-05', lvl:1, color:'black', pts:0, bonus:1, ability:null, crowns:1, cost:{white:3} },
+
+      { id:'L1-06', lvl:1, color:'red', pts:0, bonus:1, ability:null, crowns:0, cost:{black:1,green:1,blue:1,white:1} },
+      { id:'L1-07', lvl:1, color:'red', pts:0, bonus:1, ability:'turn', crowns:0, cost:{pearl:1,black:2,white:2} },
+      { id:'L1-08', lvl:1, color:'red', pts:0, bonus:1, ability:'take_same', crowns:0, cost:{green:2,blue:2} },
+      { id:'L1-09', lvl:1, color:'red', pts:1, bonus:1, ability:null, crowns:0, cost:{blue:3,white:2} },
+      { id:'L1-10', lvl:1, color:'red', pts:0, bonus:1, ability:null, crowns:1, cost:{black:3} },
+
+      { id:'L1-11', lvl:1, color:'green', pts:0, bonus:1, ability:null, crowns:0, cost:{black:1,red:1,blue:1,white:1} },
+      { id:'L1-12', lvl:1, color:'green', pts:0, bonus:1, ability:'turn', crowns:0, cost:{pearl:1,black:2,red:2} },
+      { id:'L1-13', lvl:1, color:'green', pts:0, bonus:1, ability:'take_same', crowns:0, cost:{blue:2,white:2} },
+      { id:'L1-14', lvl:1, color:'green', pts:1, bonus:1, ability:null, crowns:0, cost:{black:2,white:3} },
+      { id:'L1-15', lvl:1, color:'green', pts:0, bonus:1, ability:null, crowns:1, cost:{red:3} },
+
+      { id:'L1-16', lvl:1, color:'blue', pts:0, bonus:1, ability:null, crowns:0, cost:{black:1,red:1,green:1,white:1} },
+      { id:'L1-17', lvl:1, color:'blue', pts:0, bonus:1, ability:'turn', crowns:0, cost:{pearl:1,red:2,green:2} },
+      { id:'L1-18', lvl:1, color:'blue', pts:0, bonus:1, ability:'take_same', crowns:0, cost:{black:2,white:2} },
+      { id:'L1-19', lvl:1, color:'blue', pts:1, bonus:1, ability:null, crowns:0, cost:{black:3,red:2} },
+      { id:'L1-20', lvl:1, color:'blue', pts:0, bonus:1, ability:null, crowns:1, cost:{green:3} },
+
+      { id:'L1-21', lvl:1, color:'white', pts:0, bonus:1, ability:null, crowns:0, cost:{black:1,red:1,green:1,blue:1} },
+      { id:'L1-22', lvl:1, color:'white', pts:0, bonus:1, ability:'turn', crowns:0, cost:{pearl:1,green:2,blue:2} },
+      { id:'L1-23', lvl:1, color:'white', pts:0, bonus:1, ability:'take_same', crowns:0, cost:{black:2,red:2} },
+      { id:'L1-24', lvl:1, color:'white', pts:1, bonus:1, ability:null, crowns:0, cost:{red:3,green:2} },
+      { id:'L1-25', lvl:1, color:'white', pts:0, bonus:1, ability:null, crowns:1, cost:{blue:3} },
+
+      { id:'L1-26', lvl:1, color:'points', pts:3, bonus:0, ability:null, crowns:0, cost:{pearl:1,red:4} },
+      { id:'L1-27', lvl:1, color:'joker', pts:1, bonus:1, ability:'joker', crowns:0, cost:{pearl:1,black:4} },
+      { id:'L1-28', lvl:1, color:'joker', pts:0, bonus:1, ability:'joker', crowns:1, cost:{pearl:1,white:4} },
+      { id:'L1-29', lvl:1, color:'joker', pts:1, bonus:1, ability:'joker', crowns:0, cost:{pearl:1,black:1,green:2,white:2} },
+      { id:'L1-30', lvl:1, color:'joker', pts:1, bonus:1, ability:'joker', crowns:0, cost:{pearl:1,black:1,red:2,blue:2} },
+
+      // LEVEL 2 (24 cards)
+      { id:'L2-01', lvl:2, color:'black', pts:1, bonus:1, ability:'steal', crowns:0, cost:{green:3,white:4} },
+      { id:'L2-02', lvl:2, color:'black', pts:1, bonus:2, ability:null, crowns:0, cost:{blue:2,white:5} },
+      { id:'L2-03', lvl:2, color:'black', pts:2, bonus:1, ability:null, crowns:1, cost:{pearl:1,red:2,green:2,blue:2} },
+      { id:'L2-04', lvl:2, color:'black', pts:2, bonus:1, ability:'privilege', crowns:0, cost:{pearl:1,black:4,red:2} },
+
+      { id:'L2-05', lvl:2, color:'red', pts:1, bonus:1, ability:'steal', crowns:0, cost:{black:4,blue:3} },
+      { id:'L2-06', lvl:2, color:'red', pts:1, bonus:2, ability:null, crowns:0, cost:{black:5,white:2} },
+      { id:'L2-07', lvl:2, color:'red', pts:2, bonus:1, ability:null, crowns:1, cost:{pearl:1,green:2,blue:2,white:2} },
+      { id:'L2-08', lvl:2, color:'red', pts:2, bonus:1, ability:'privilege', crowns:0, cost:{pearl:1,red:4,green:2} },
+
+      { id:'L2-09', lvl:2, color:'green', pts:1, bonus:1, ability:'steal', crowns:0, cost:{red:4,white:3} },
+      { id:'L2-10', lvl:2, color:'green', pts:1, bonus:2, ability:null, crowns:0, cost:{black:2,red:5} },
+      { id:'L2-11', lvl:2, color:'green', pts:2, bonus:1, ability:null, crowns:1, cost:{pearl:1,black:2,blue:2,white:2} },
+      { id:'L2-12', lvl:2, color:'green', pts:2, bonus:1, ability:'privilege', crowns:0, cost:{pearl:1,green:4,blue:2} },
+
+      { id:'L2-13', lvl:2, color:'blue', pts:1, bonus:1, ability:'steal', crowns:0, cost:{black:3,green:4} },
+      { id:'L2-14', lvl:2, color:'blue', pts:1, bonus:2, ability:null, crowns:0, cost:{red:2,green:5} },
+      { id:'L2-15', lvl:2, color:'blue', pts:2, bonus:1, ability:null, crowns:1, cost:{pearl:1,black:2,red:2,white:2} },
+      { id:'L2-16', lvl:2, color:'blue', pts:2, bonus:1, ability:'privilege', crowns:0, cost:{pearl:1,blue:4,white:2} },
+
+      { id:'L2-17', lvl:2, color:'white', pts:1, bonus:1, ability:'steal', crowns:0, cost:{red:3,blue:4} },
+      { id:'L2-18', lvl:2, color:'white', pts:1, bonus:2, ability:null, crowns:0, cost:{green:2,blue:5} },
+      { id:'L2-19', lvl:2, color:'white', pts:2, bonus:1, ability:null, crowns:1, cost:{pearl:1,black:2,red:2,green:2} },
+      { id:'L2-20', lvl:2, color:'white', pts:2, bonus:1, ability:'privilege', crowns:0, cost:{pearl:1,black:2,white:4} },
+
+      { id:'L2-21', lvl:2, color:'points', pts:5, bonus:0, ability:null, crowns:0, cost:{pearl:1,blue:6} },
+      { id:'L2-22', lvl:2, color:'joker', pts:2, bonus:1, ability:'joker', crowns:0, cost:{pearl:1,green:6} },
+      { id:'L2-23', lvl:2, color:'joker', pts:0, bonus:1, ability:'joker', crowns:2, cost:{pearl:1,green:6} },
+      { id:'L2-24', lvl:2, color:'joker', pts:0, bonus:1, ability:'joker', crowns:2, cost:{pearl:1,blue:6} },
+
+      // LEVEL 3 (13 cards)
+      { id:'L3-01', lvl:3, color:'black', pts:3, bonus:1, ability:null, crowns:2, cost:{pearl:1,red:3,green:5,white:3} },
+      { id:'L3-02', lvl:3, color:'black', pts:4, bonus:1, ability:null, crowns:0, cost:{black:6,red:2,white:2} },
+      { id:'L3-03', lvl:3, color:'red', pts:3, bonus:1, ability:null, crowns:2, cost:{pearl:1,black:3,green:3,blue:5} },
+      { id:'L3-04', lvl:3, color:'red', pts:4, bonus:1, ability:null, crowns:0, cost:{black:2,red:6,green:2} },
+      { id:'L3-05', lvl:3, color:'green', pts:3, bonus:1, ability:null, crowns:2, cost:{pearl:1,red:3,blue:3,white:5} },
+      { id:'L3-06', lvl:3, color:'green', pts:4, bonus:1, ability:null, crowns:0, cost:{red:2,green:6,blue:2} },
+      { id:'L3-07', lvl:3, color:'blue', pts:3, bonus:1, ability:null, crowns:2, cost:{pearl:1,black:5,green:3,white:3} },
+      { id:'L3-08', lvl:3, color:'blue', pts:4, bonus:1, ability:null, crowns:0, cost:{green:2,blue:6,white:2} },
+      { id:'L3-09', lvl:3, color:'white', pts:3, bonus:1, ability:null, crowns:2, cost:{pearl:1,black:3,red:5,blue:3} },
+      { id:'L3-10', lvl:3, color:'white', pts:4, bonus:1, ability:null, crowns:0, cost:{black:2,blue:2,white:6} },
+      { id:'L3-11', lvl:3, color:'points', pts:6, bonus:0, ability:null, crowns:0, cost:{white:8} },
+      { id:'L3-12', lvl:3, color:'joker', pts:0, bonus:1, ability:'joker', crowns:3, cost:{black:8} },
+      { id:'L3-13', lvl:3, color:'joker', pts:3, bonus:1, ability:'joker_turn', crowns:0, cost:{red:8} }
+    ];
+
+    const ROYAL_CARDS = [
+      { id:'R1', name:'Monarca', pts:3, ability:null, desc:'3 Pontos de Prestígio' },
+      { id:'R2', name:'Estrategista', pts:2, ability:'turn', desc:'2 Pts + Turno Extra' },
+      { id:'R3', name:'Espião', pts:2, ability:'steal', desc:'2 Pts + Rouba 1 Ficha' },
+      { id:'R4', name:'Diplomata', pts:2, ability:'privilege', desc:'2 Pts + 1 Privilégio' }
+    ];
+
+    // ==================== WEB AUDIO SYNTHESIZER ====================
+    let soundEnabled = true;
+    let audioCtx = null;
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'gem') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(990, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.13);
+        } else if (type === 'buy') {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(523, now);
+          osc.frequency.setValueAtTime(659, now + 0.07);
+          osc.frequency.setValueAtTime(784, now + 0.14);
+          gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.29);
+        } else if (type === 'royal' || type === 'win') {
+          osc.type = 'triangle';
+          [523, 659, 784, 1046].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.08));
+          gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now); osc.stop(now + 0.44);
+        } else {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(420, now);
+          gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.1);
+        }
+      } catch (e) {}
+    }
+
+    // ==================== GAME STATE & CONFIG ====================
+    let config = {
+      difficulty: 'tactical', // 'beginner' | 'tactical' | 'hard'
+      firstPlayer: 'you',     // 'you' | 'bot' | 'random'
+      revealBotReserved: true,
+      autoCoach: false
+    };
+
+    let state = null;
+    let historySnapshots = []; // snapshots before each player turn / action for undo & jump
+    let ui = {
+      selectedCells: [],        // [[r,c], ...]
+      mode: 'normal',           // 'normal' | 'privilege' | 'reserve_card' | 'reserve_gold' | 'take_same'
+      pendingGoldCell: null,
+      pendingReserveTarget: null,
+      pendingTakeSameColor: null,
+      activeTab: 'coach',       // 'coach' | 'bag' | 'history'
+      hintData: null,           // top 3 recommended moves
+      botThinking: false
+    };
+
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function emptyTokens() {
+      return { black:0, red:0, green:0, blue:0, white:0, pearl:0, gold:0 };
+    }
+    function emptyColors() {
+      return { black:0, red:0, green:0, blue:0, white:0 };
+    }
+    function createPlayer(name, isBot) {
+      return {
+        name, isBot,
+        tokens: emptyTokens(),
+        bonuses: emptyColors(),
+        colorPoints: emptyColors(),
+        points: 0,
+        crowns: 0,
+        privileges: 0,
+        reserved: [],
+        purchased: [],
+        royals: [],
+        royalThresholdsClaimed: [] // e.g. [3], [3,6]
+      };
+    }
+
+    function initGame() {
+      const d1 = shuffle(RAW_CARDS.filter(c => c.lvl === 1));
+      const d2 = shuffle(RAW_CARDS.filter(c => c.lvl === 2));
+      const d3 = shuffle(RAW_CARDS.filter(c => c.lvl === 3));
+
+      const bag = [];
+      GEM_COLORS.forEach(c => { for (let i = 0; i < 4; i++) bag.push(c); });
+      bag.push('pearl', 'pearl', 'gold', 'gold', 'gold');
+      const shuffledBag = shuffle(bag);
+
+      const board = Array.from({ length: 5 }, () => Array(5).fill(null));
+      SPIRAL.forEach(([r, c]) => { board[r][c] = shuffledBag.pop(); });
+
+      const first = config.firstPlayer === 'random'
+        ? (Math.random() < 0.5 ? 0 : 1)
+        : (config.firstPlayer === 'you' ? 0 : 1);
+
+      const players = [createPlayer('Você', false), createPlayer('Bot', true)];
+      players[1 - first].privileges = 1; // Second player starts with 1 privilege
+
+      state = {
+        turn: 1,
+        current: first, // 0 = You, 1 = Bot
+        players,
+        board,
+        bag: shuffledBag,
+        poolPrivileges: 2,
+        decks: { 1: d1.slice(5), 2: d2.slice(4), 3: d3.slice(3) },
+        pyramid: { 1: d1.slice(0, 5), 2: d2.slice(0, 4), 3: d3.slice(0, 3) },
+        royals: ROYAL_CARDS.map(r => ({ ...r, taken: false })),
+        replenishedThisTurn: false,
+        extraTurnQueued: false,
+        winner: null,
+        winReason: '',
+        lastBotReason: first === 1 ? 'Bot inicia a partida...' : 'Você começa! Bot recebeu 1 Privilégio inicial.',
+        log: []
+      };
+
+      historySnapshots = [];
+      resetUIState();
+      pushSnapshot('Início da partida');
+      renderAll();
+
+      if (state.current === 1) {
+        scheduleBotTurn();
+      }
+    }
+
+    function resetUIState() {
+      ui.selectedCells = [];
+      ui.mode = 'normal';
+      ui.pendingGoldCell = null;
+      ui.pendingReserveTarget = null;
+      ui.pendingTakeSameColor = null;
+      ui.hintData = null;
+      ui.botThinking = false;
+    }
+
+    function pushSnapshot(label) {
+      historySnapshots.push({
+        label,
+        turn: state.turn,
+        who: state.current,
+        snapshot: deepClone(state)
+      });
+      if (historySnapshots.length > 80) historySnapshots.shift();
+    }
+
+    // ==================== CORE RULES HELPERS ====================
+    function totalTokens(p) {
+      return ALL_TOKENS.reduce((s, t) => s + (p.tokens[t] || 0), 0);
+    }
+    function totalNonGoldTokens(p) {
+      return ['black','red','green','blue','white','pearl'].reduce((s, t) => s + (p.tokens[t] || 0), 0);
+    }
+    function maxColorPoints(p) {
+      return Math.max(...GEM_COLORS.map(c => p.colorPoints[c] || 0));
+    }
+    function hasAnyColorBonus(p) {
+      return GEM_COLORS.some(c => p.bonuses[c] > 0);
+    }
+
+    function getEffectiveCost(player, card) {
+      const eff = {};
+      let goldNeeded = 0;
+      for (const c of GEM_COLORS) {
+        const raw = card.cost[c] || 0;
+        if (raw > 0) {
+          const need = Math.max(0, raw - (player.bonuses[c] || 0));
+          eff[c] = need;
+          if (need > player.tokens[c]) goldNeeded += (need - player.tokens[c]);
+        }
+      }
+      if (card.cost.pearl) {
+        eff.pearl = card.cost.pearl;
+        if (eff.pearl > player.tokens.pearl) goldNeeded += (eff.pearl - player.tokens.pearl);
+      }
+      return { eff, goldNeeded };
+    }
+
+    function canBuyCard(player, card) {
+      if ((card.color === 'joker') && !hasAnyColorBonus(player)) return false;
+      const { goldNeeded } = getEffectiveCost(player, card);
+      return goldNeeded <= player.tokens.gold;
+    }
+
+    function grantPrivilege(st, recipientIdx) {
+      const rec = st.players[recipientIdx];
+      const opp = st.players[1 - recipientIdx];
+      if (rec.privileges >= 3) return false;
+      if (st.poolPrivileges > 0) {
+        st.poolPrivileges--;
+        rec.privileges++;
+        return true;
+      } else if (opp.privileges > 0) {
+        opp.privileges--;
+        rec.privileges++;
+        return true;
+      }
+      return false;
+    }
+
+    function replenishBoardState(st, actingIdx) {
+      if (st.bag.length === 0) return false;
+      st.bag = shuffle(st.bag);
+      for (const [r, c] of SPIRAL) {
+        if (st.board[r][c] === null && st.bag.length > 0) {
+          st.board[r][c] = st.bag.pop();
+        }
+      }
+      st.replenishedThisTurn = true;
+      grantPrivilege(st, 1 - actingIdx);
+      return true;
+    }
+
+    function isValidLine(cells, board) {
+      if (cells.length === 0 || cells.length > 3) return false;
+      for (const [r, c] of cells) {
+        const tok = board[r][c];
+        if (!tok || tok === 'gold') return false;
+      }
+      if (cells.length === 1) return true;
+      const sorted = cells.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const dr = sorted[1][0] - sorted[0][0];
+      const dc = sorted[1][1] - sorted[0][1];
+      if (Math.max(Math.abs(dr), Math.abs(dc)) !== 1) return false;
+      if (cells.length === 2) return true;
+      return (sorted[2][0] - sorted[1][0] === dr) && (sorted[2][1] - sorted[1][1] === dc);
+    }
+
+    function lineTriggersPrivilege(cells, board) {
+      const toks = cells.map(([r, c]) => board[r][c]);
+      const pearls = toks.filter(t => t === 'pearl').length;
+      if (pearls >= 2) return true;
+      if (toks.length === 3 && toks[0] === toks[1] && toks[1] === toks[2]) return true;
+      return false;
+    }
+
+    function getAllValidLines(board) {
+      const lines = [];
+      const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+      // Singles
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (board[r][c] && board[r][c] !== 'gold') {
+            lines.push([[r, c]]);
+          }
+        }
+      }
+      // Length 2 and 3
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (!board[r][c] || board[r][c] === 'gold') continue;
+          for (const [dr, dc] of dirs) {
+            const r2 = r + dr, c2 = c + dc;
+            if (r2 >= 0 && r2 < 5 && c2 >= 0 && c2 < 5 && board[r2][c2] && board[r2][c2] !== 'gold') {
+              lines.push([[r, c], [r2, c2]]);
+              const r3 = r + 2*dr, c3 = c + 2*dc;
+              if (r3 >= 0 && r3 < 5 && c3 >= 0 && c3 < 5 && board[r3][c3] && board[r3][c3] !== 'gold') {
+                lines.push([[r, c], [r2, c2], [r3, c3]]);
+              }
+            }
+          }
+        }
+      }
+      return lines;
+    }
+
+    function getGoldCells(board) {
+      const res = [];
+      for (let r = 0; r < 5; r++)
+        for (let c = 0; c < 5; c++)
+          if (board[r][c] === 'gold') res.push([r, c]);
+      return res;
+    }
+
+    function getCellsOfColor(board, color) {
+      const res = [];
+      for (let r = 0; r < 5; r++)
+        for (let c = 0; c < 5; c++)
+          if (board[r][c] === color) res.push([r, c]);
+      return res;
+    }
+
+    function checkVictory(st, pIdx) {
+      const p = st.players[pIdx];
+      if (p.points >= 20) return '20+ Pontos de Prestígio';
+      if (p.crowns >= 10) return '10+ Coroas';
+      const bestCol = GEM_COLORS.find(c => p.colorPoints[c] >= 10);
+      if (bestCol) return `10+ Pontos na cor ${COLOR_LABEL[bestCol]}`;
+      return null;
+    }
+
+    function hasAnyMandatoryAction(st, pIdx) {
+      const p = st.players[pIdx];
+      // Can take at least 1 non-gold gem?
+      for (let r = 0; r < 5; r++)
+        for (let c = 0; c < 5; c++)
+          if (st.board[r][c] && st.board[r][c] !== 'gold') return true;
+      // Can reserve?
+      if (getGoldCells(st.board).length > 0 && p.reserved.length < 3) {
+        const hasCard = [1,2,3].some(l => st.pyramid[l].some(Boolean) || st.decks[l].length > 0);
+        if (hasCard) return true;
+      }
+      // Can buy?
+      for (const l of [1,2,3]) {
+        for (const c of st.pyramid[l]) if (c && canBuyCard(p, c)) return true;
+      }
+      for (const c of p.reserved) if (canBuyCard(p, c)) return true;
+      return false;
+    }
+
+    function payForCard(st, pIdx, card) {
+      const p = st.players[pIdx];
+      const { eff, goldNeeded } = getEffectiveCost(p, card);
+      for (const t of ['black','red','green','blue','white','pearl']) {
+        const need = eff[t] || 0;
+        const paid = Math.min(p.tokens[t], need);
+        p.tokens[t] -= paid;
+        for (let i = 0; i < paid; i++) st.bag.push(t);
+      }
+      p.tokens.gold -= goldNeeded;
+      for (let i = 0; i < goldNeeded; i++) st.bag.push('gold');
+    }
+
+    function removeCardFromSource(st, pIdx, source) {
+      if (source.type === 'pyramid') {
+        const card = st.pyramid[source.lvl][source.idx];
+        st.pyramid[source.lvl][source.idx] = st.decks[source.lvl].length > 0 ? st.decks[source.lvl].pop() : null;
+        return card;
+      } else {
+        return st.players[pIdx].reserved.splice(source.idx, 1)[0];
+      }
+    }
+
+    function applyCardAcquisitionStats(p, card, chosenJokerColor) {
+      p.purchased.push(card);
+      p.points += card.pts;
+      p.crowns += card.crowns;
+      if (card.color === 'joker' && chosenJokerColor) {
+        p.bonuses[chosenJokerColor] += card.bonus;
+        p.colorPoints[chosenJokerColor] += card.pts;
+      } else if (GEM_COLORS.includes(card.color)) {
+        p.bonuses[card.color] += card.bonus;
+        p.colorPoints[card.color] += card.pts;
+      }
+    }
+
+    function getUnclaimedRoyalTriggers(p, availableRoyals) {
+      const avail = availableRoyals.filter(r => !r.taken);
+      if (avail.length === 0) return [];
+      const triggers = [];
+      if (p.crowns >= 3 && !p.royalThresholdsClaimed.includes(3)) triggers.push(3);
+      if (p.crowns >= 6 && !p.royalThresholdsClaimed.includes(6)) triggers.push(6);
+      return triggers.slice(0, avail.length);
+    }
+
+    // ==================== AI HEURISTIC & TACTICAL EVALUATOR ====================
+    function scoreCardDesirability(st, pIdx, card) {
+      const p = st.players[pIdx];
+      const opp = st.players[1 - pIdx];
+      let score = 0;
+      const totalBought = p.purchased.length;
+      const earlyGame = totalBought < 5;
+
+      // Points value (scales up late game)
+      score += card.pts * (earlyGame ? 5.5 : 8.5);
+      // Same-color victory acceleration
+      if (GEM_COLORS.includes(card.color) && card.pts > 0) {
+        const nextColPts = p.colorPoints[card.color] + card.pts;
+        if (nextColPts >= 10) score += 200;
+        else if (nextColPts >= 7) score += 22;
+        else if (p.colorPoints[card.color] >= 3) score += card.pts * 2.5;
+      }
+      if (card.color === 'joker' && hasAnyColorBonus(p)) {
+        const bestCol = GEM_COLORS.filter(c => p.bonuses[c] > 0)
+          .sort((a, b) => p.colorPoints[b] - p.colorPoints[a])[0];
+        if (bestCol && p.colorPoints[bestCol] + card.pts >= 10) score += 200;
+        score += 7;
+      }
+      // Total points victory
+      if (p.points + card.pts >= 20) score += 220;
+
+      // Crowns & Royal thresholds
+      if (card.crowns > 0) {
+        score += card.crowns * 7.5;
+        if (p.crowns + card.crowns >= 10) score += 220;
+        const availRoyals = st.royals.filter(r => !r.taken).length;
+        if (availRoyals > 0) {
+          if (p.crowns < 3 && p.crowns + card.crowns >= 3) score += 19;
+          if (p.crowns < 6 && p.crowns + card.crowns >= 6) score += 21;
+        }
+      }
+
+      // Engine bonuses
+      score += card.bonus * (earlyGame ? 8.5 : 4.2);
+
+      // Abilities
+      if (card.ability === 'turn' || card.ability === 'joker_turn') score += 16;
+      if (card.ability === 'steal' && totalNonGoldTokens(opp) > 0) score += 9;
+      if (card.ability === 'privilege' && p.privileges < 3) score += 7.5;
+      if (card.ability === 'take_same' && getCellsOfColor(st.board, card.color).length > 0) score += 6.5;
+
+      // Denial bonus: does opponent win or get huge value from this card?
+      if (canBuyCard(opp, card)) {
+        if (opp.points + card.pts >= 20 || opp.crowns + card.crowns >= 10) score += 45;
+        if (GEM_COLORS.includes(card.color) && opp.colorPoints[card.color] + card.pts >= 10) score += 45;
+      }
+      return score;
+    }
+
+    function evaluateBoardState(st, pIdx) {
+      const p = st.players[pIdx];
+      const opp = st.players[1 - pIdx];
+      const winP = checkVictory(st, pIdx);
+      if (winP) return 10000;
+      const winO = checkVictory(st, 1 - pIdx);
+      if (winO) return -10000;
+
+      function sideVal(pl) {
+        let v = 0;
+        v += pl.points * 7.5;
+        v += pl.crowns * 6.8;
+        const mc = maxColorPoints(pl);
+        v += mc * 2.4 + (mc >= 7 ? 15 : 0);
+        const totalBonuses = GEM_COLORS.reduce((s, c) => s + pl.bonuses[c], 0);
+        v += totalBonuses * 6.2;
+        v += totalTokens(pl) * 2.1;
+        v += pl.tokens.gold * 2.4;
+        v += pl.tokens.pearl * 1.8;
+        v += pl.privileges * 4.5;
+        v += pl.reserved.length * 1.2;
+        // Proximity to affordable pyramid cards
+        for (const l of [1,2,3]) {
+          for (const c of st.pyramid[l]) {
+            if (!c) continue;
+            const { eff, goldNeeded } = getEffectiveCost(pl, c);
+            const deficit = Math.max(0, goldNeeded - pl.tokens.gold);
+            if (deficit === 0 && (c.color !== 'joker' || hasAnyColorBonus(pl))) {
+              v += 3.2 + c.pts * 1.1;
+            } else if (deficit === 1) {
+              v += 1.4;
+            }
+          }
+        }
+        return v;
+      }
+      return sideVal(p) - sideVal(opp) * 0.92;
+    }
+
+    function generateCandidateMoves(st, pIdx) {
+      const p = st.players[pIdx];
+      const opp = st.players[1 - pIdx];
+      const moves = [];
+
+      // 1. Purchase from pyramid or reserve
+      for (const lvl of [3, 2, 1]) {
+        st.pyramid[lvl].forEach((card, idx) => {
+          if (card && canBuyCard(p, card)) {
+            const val = scoreCardDesirability(st, pIdx, card) + 12;
+            let reason = `Compra Nv.${lvl} (${COLOR_LABEL[card.color]})`;
+            const tags = [];
+            if (card.pts) tags.push(`+${card.pts} pts`);
+            if (card.crowns) tags.push(`+${card.crowns} coroa(s)`);
+            if (card.bonus) tags.push(`+${card.bonus} bônus`);
+            if (card.ability) tags.push(ABILITY_LABEL[card.ability]);
+            if (p.points + card.pts >= 20 || p.crowns + card.crowns >= 10) tags.push('VITÓRIA IMEDIATA');
+            moves.push({
+              type: 'buy',
+              source: { type: 'pyramid', lvl, idx },
+              card,
+              score: val,
+              title: reason,
+              reason: tags.join(' • ') || 'Expande motor de descontos'
+            });
+          }
+        });
+      }
+      p.reserved.forEach((card, idx) => {
+        if (canBuyCard(p, card)) {
+          const val = scoreCardDesirability(st, pIdx, card) + 14;
+          moves.push({
+            type: 'buy',
+            source: { type: 'reserved', idx },
+            card,
+            score: val,
+            title: `Comprar Reservada Nv.${card.lvl} (${COLOR_LABEL[card.color]})`,
+            reason: `Libera reserva • +${card.pts} pts, +${card.crowns} coroas`
+          });
+        }
+      });
+
+      // 2. Take gem lines (1..3)
+      const lines = getAllValidLines(st.board);
+      // Compute target cards player is close to buying
+      const allTargets = [...p.reserved, ...st.pyramid[1], ...st.pyramid[2], ...st.pyramid[3]].filter(Boolean);
+      const neededWeights = { black:0.8, red:0.8, green:0.8, blue:0.8, white:0.8, pearl:2.5 };
+      for (const c of allTargets) {
+        const { eff, goldNeeded } = getEffectiveCost(p, c);
+        const deficit = Math.max(0, goldNeeded - p.tokens.gold);
+        if (deficit <= 4) {
+          const w = (5 - deficit) * (1 + c.pts * 0.45 + c.crowns * 0.5 + (c.ability === 'turn' ? 1.2 : 0));
+          for (const t of ['black','red','green','blue','white','pearl']) {
+            const lack = Math.max(0, (eff[t] || 0) - (p.tokens[t] || 0));
+            if (lack > 0) neededWeights[t] += w * Math.min(lack, 2) * 0.45;
+          }
+        }
+      }
+
+      const curTokCount = totalTokens(p);
+      // Deduplicate lines with identical token multisets (keep best board disruption)
+      const bestByKey = new Map();
+      for (const cells of lines) {
+        const toks = cells.map(([r, c]) => st.board[r][c]);
+        const privPenalty = lineTriggersPrivilege(cells, st.board) ? (opp.privileges < 3 ? -7.5 : 0) : 0;
+        let sc = 0;
+        const counts = {};
+        for (const t of toks) {
+          counts[t] = (counts[t] || 0) + 1;
+          sc += neededWeights[t] + (t === 'pearl' ? 4.2 : 2.3);
+        }
+        // Slight penalty if exceeds 10 tokens
+        const overflow = Math.max(0, curTokCount + toks.length - 10);
+        sc -= overflow * 3.8;
+        sc += privPenalty;
+        if (toks.length === 3) sc += 2.2;
+        if (toks.length === 1) sc -= 3.5;
+
+        const key = toks.slice().sort().join(',');
+        if (!bestByKey.has(key) || sc > bestByKey.get(key).score) {
+          const summary = Object.entries(counts).map(([k,v]) => `${v} ${COLOR_LABEL[k]}`).join(', ');
+          const extra = privPenalty < 0 ? ' (dá 1 Privilégio ao rival)' : ' (sem dar Privilégio)';
+          bestByKey.set(key, {
+            type: 'gems',
+            cells,
+            score: sc,
+            title: `Pegar ${toks.length} gema(s): ${summary}`,
+            reason: `Acelera compras próximas${extra}`
+          });
+        }
+      }
+      moves.push(...Array.from(bestByKey.values()).sort((a, b) => b.score - a.score).slice(0, 12));
+
+      // 3. Reserve card + Gold
+      const goldCells = getGoldCells(st.board);
+      if (goldCells.length > 0 && p.reserved.length < 3) {
+        const goldCell = goldCells[0];
+        for (const lvl of [3, 2, 1]) {
+          st.pyramid[lvl].forEach((card, idx) => {
+            if (!card) return;
+            let sc = 6.5; // base gold value
+            // Blocking opponent lethal or strong affordable card
+            const oppCanBuy = canBuyCard(opp, card);
+            let blockNote = '';
+            if (oppCanBuy) {
+              if (opp.points + card.pts >= 20 || opp.crowns + card.crowns >= 10 ||
+                  (GEM_COLORS.includes(card.color) && opp.colorPoints[card.color] + card.pts >= 10)) {
+                sc += 65;
+                blockNote = 'BLOQUEIA VITÓRIA DO RIVAL! ';
+              } else if (card.pts >= 3 || card.crowns >= 2 || card.ability === 'turn') {
+                sc += 18;
+                blockNote = 'Bloqueia carta forte do rival • ';
+              }
+            }
+            const { goldNeeded } = getEffectiveCost(p, card);
+            const deficit = Math.max(0, goldNeeded - (p.tokens.gold + 1));
+            if (deficit <= 2) sc += scoreCardDesirability(st, pIdx, card) * 0.42;
+            else sc += card.pts * 1.4 + card.crowns * 1.6;
+            if (curTokCount >= 10) sc -= 4;
+
+            moves.push({
+              type: 'reserve',
+              goldCell,
+              target: { type: 'pyramid', lvl, idx },
+              card,
+              score: sc,
+              title: `Reservar Nv.${lvl} (${COLOR_LABEL[card.color]}) + Ouro`,
+              reason: `${blockNote}Garante 1 Ouro curinga e trava carta (${card.pts} pts, ${card.crowns} coroas)`
+            });
+          });
+        }
+      }
+
+      // 4. Optional Replenish if board is very sparse and no great buy
+      const nonGoldCount = lines.filter(l => l.length === 1).length;
+      if (st.bag.length > 0 && !st.replenishedThisTurn && nonGoldCount <= 3) {
+        moves.push({
+          type: 'replenish_hint',
+          score: nonGoldCount === 0 ? 50 : 4,
+          title: 'Repor o Tabuleiro (Opcional)',
+          reason: `Tabuleiro quase vazio (${nonGoldCount} gemas); repõe da sacola (${st.bag.length} fichas) dando 1 Privilégio ao rival.`
+        });
+      }
+
+      moves.sort((a, b) => b.score - a.score);
+      return moves;
+    }
+
+    function chooseBestJokerColor(p, card) {
+      const valid = GEM_COLORS.filter(c => p.bonuses[c] > 0);
+      if (valid.length === 0) return null;
+      return valid.sort((a, b) => {
+        const winA = (p.colorPoints[a] + card.pts >= 10) ? 100 : 0;
+        const winB = (p.colorPoints[b] + card.pts >= 10) ? 100 : 0;
+        return (winB + p.colorPoints[b] * 3 + p.bonuses[b]) - (winA + p.colorPoints[a] * 3 + p.bonuses[a]);
+      })[0];
+    }
+
+    function chooseBestRoyal(st, pIdx) {
+      const avail = st.royals.filter(r => !r.taken);
+      if (avail.length === 0) return null;
+      const p = st.players[pIdx];
+      const opp = st.players[1 - pIdx];
+      return avail.sort((a, b) => {
+        const sc = (r) => {
+          let s = r.pts * 10;
+          if (p.points + r.pts >= 20) s += 300;
+          if (r.ability === 'turn') s += 16;
+          if (r.ability === 'steal' && totalNonGoldTokens(opp) > 0) s += 11;
+          if (r.ability === 'privilege' && p.privileges < 3) s += 8;
+          return s;
+        };
+        return sc(b) - sc(a);
+      })[0];
+    }
+
+    function chooseBestStealToken(st, pIdx) {
+      const opp = st.players[1 - pIdx];
+      const avail = ['pearl','black','red','green','blue','white'].filter(t => opp.tokens[t] > 0);
+      if (avail.length === 0) return null;
+      if (avail.includes('pearl')) return 'pearl';
+      return avail.sort((a, b) => opp.tokens[b] - opp.tokens[a])[0];
+    }
+
+    function chooseBotDiscard(p) {
+      // Discard lowest value non-gold, non-pearl first
+      const order = ['black','red','green','blue','white','pearl','gold'];
+      const avail = order.filter(t => p.tokens[t] > 0);
+      // Prefer discarding colors where player already has high bonuses
+      avail.sort((a, b) => {
+        if (a === 'gold') return 1;
+        if (b === 'gold') return -1;
+        if (a === 'pearl') return 1;
+        if (b === 'pearl') return -1;
+        return (p.bonuses[b] || 0) - (p.bonuses[a] || 0);
+      });
+      return avail[0];
+    }
+
+    // ==================== BOT EXECUTION ====================
+    function scheduleBotTurn() {
+      if (state.winner !== null || state.current !== 1) return;
+      ui.botThinking = true;
+      renderStatus();
+      setTimeout(() => {
+        executeBotTurn();
+      }, 650);
+    }
+
+    function executeBotTurn() {
+      if (state.winner !== null || state.current !== 1) return;
+      const pIdx = 1;
+      const bot = state.players[1];
+      let notes = [];
+
+      // Optional 1: Smart privilege use (Tactical & Hard)
+      if (bot.privileges > 0 && config.difficulty !== 'beginner') {
+        // Use privilege if it enables buying a strong card immediately, or grabs a needed pearl
+        const allCards = [...bot.reserved, ...state.pyramid[1], ...state.pyramid[2], ...state.pyramid[3]].filter(Boolean);
+        let usedPriv = false;
+        for (const c of allCards) {
+          if (!canBuyCard(bot, c)) {
+            const { eff, goldNeeded } = getEffectiveCost(bot, c);
+            const deficit = goldNeeded - bot.tokens.gold;
+            if (deficit === 1) {
+              // Find missing token on board
+              const missingTok = ['pearl','black','red','green','blue','white'].find(t => (eff[t] || 0) > bot.tokens[t] && getCellsOfColor(state.board, t).length > 0);
+              if (missingTok) {
+                const [r, col] = getCellsOfColor(state.board, missingTok)[0];
+                state.board[r][col] = null;
+                bot.tokens[missingTok]++;
+                bot.privileges--;
+                state.poolPrivileges++;
+                notes.push(`usou Privilégio (${COLOR_LABEL[missingTok]})`);
+                usedPriv = true;
+                break;
+              }
+            }
+          }
+        }
+        if (!usedPriv && config.difficulty === 'hard' && bot.privileges >= 2) {
+          const pearls = getCellsOfColor(state.board, 'pearl');
+          if (pearls.length > 0 && totalTokens(bot) < 9) {
+            const [r, col] = pearls[0];
+            state.board[r][col] = null;
+            bot.tokens.pearl++;
+            bot.privileges--;
+            state.poolPrivileges++;
+            notes.push('usou Privilégio (Pérola)');
+          }
+        }
+      }
+
+      // Optional 2: Mandatory replenish if no mandatory action available
+      if (!hasAnyMandatoryAction(state, pIdx)) {
+        if (state.bag.length > 0) {
+          replenishBoardState(state, pIdx);
+          notes.push('repôs o tabuleiro (+1 Privilégio para você)');
+        }
+      }
+
+      const candidates = generateCandidateMoves(state, pIdx).filter(m => m.type !== 'replenish_hint');
+      if (candidates.length === 0) {
+        // Rare stalemate pass
+        state.lastBotReason = 'Bot não teve ações legais e passou o turno.';
+        state.log.unshift({ turn: state.turn, who: 1, text: 'Passou (sem ações legais)' });
+        finishTurn(pIdx);
+        return;
+      }
+
+      let chosen = candidates[0];
+      if (config.difficulty === 'beginner') {
+        const pool = candidates.slice(0, Math.min(5, candidates.length));
+        chosen = pool[Math.floor(Math.random() * pool.length)];
+      } else if (config.difficulty === 'tactical') {
+        const pool = candidates.slice(0, Math.min(2, candidates.length));
+        chosen = Math.random() < 0.8 ? pool[0] : pool[pool.length - 1];
+      } else {
+        // Hard: top move with 1-step simulation refinement on top 4
+        const top = candidates.slice(0, 4);
+        let bestMove = top[0], bestVal = -Infinity;
+        for (const m of top) {
+          const sim = deepClone(state);
+          applyMoveSilentlyForSim(sim, 1, m);
+          const v = evaluateBoardState(sim, 1) + m.score * 0.55;
+          if (v > bestVal) { bestVal = v; bestMove = m; }
+        }
+        chosen = bestMove;
+      }
+
+      // Execute chosen move on real state
+      let logText = '';
+      if (chosen.type === 'buy') {
+        const card = removeCardFromSource(state, pIdx, chosen.source);
+        payForCard(state, pIdx, card);
+        const jColor = card.color === 'joker' ? chooseBestJokerColor(bot, card) : null;
+        applyCardAcquisitionStats(bot, card, jColor);
+        logText = `Comprou Nv.${card.lvl} ${COLOR_LABEL[card.color]} (${card.pts} pts${card.crowns ? ', '+card.crowns+'👑' : ''})`;
+        if (jColor) logText += ` → ${COLOR_LABEL[jColor]}`;
+        resolveAbilityForBot(card.ability, card.color, notes);
+        // Check royals
+        const triggers = getUnclaimedRoyalTriggers(bot, state.royals);
+        for (const t of triggers) {
+          bot.royalThresholdsClaimed.push(t);
+          const royal = chooseBestRoyal(state, pIdx);
+          if (royal) {
+            royal.taken = true;
+            bot.royals.push(royal);
+            bot.points += royal.pts;
+            notes.push(`conquistou Real ${royal.name} (+${royal.pts} pts)`);
+            resolveAbilityForBot(royal.ability, null, notes);
+          }
+        }
+        playSfx('buy');
+      } else if (chosen.type === 'gems') {
+        const trigPriv = lineTriggersPrivilege(chosen.cells, state.board);
+        const takenNames = [];
+        for (const [r, c] of chosen.cells) {
+          const tok = state.board[r][c];
+          state.board[r][c] = null;
+          bot.tokens[tok]++;
+          takenNames.push(COLOR_LABEL[tok]);
+        }
+        if (trigPriv) {
+          grantPrivilege(state, 0);
+          notes.push('você ganhou +1 Privilégio');
+        }
+        logText = `Pegou ${takenNames.join(', ')}`;
+        playSfx('gem');
+      } else if (chosen.type === 'reserve') {
+        const [gr, gc] = chosen.goldCell;
+        state.board[gr][gc] = null;
+        bot.tokens.gold++;
+        const card = removeCardFromSource(state, pIdx, chosen.target);
+        bot.reserved.push(card);
+        logText = `Reservou Nv.${card.lvl} (${config.revealBotReserved ? COLOR_LABEL[card.color] + ' ' + card.pts + 'pts' : 'oculta'}) + Ouro`;
+        playSfx('gem');
+      }
+
+      // Discard down to 10
+      while (totalTokens(bot) > 10) {
+        const d = chooseBotDiscard(bot);
+        bot.tokens[d]--;
+        state.bag.push(d);
+        notes.push(`descartou 1 ${COLOR_LABEL[d]}`);
+      }
+
+      const noteStr = notes.length ? ` (${notes.join('; ')})` : '';
+      state.lastBotReason = `Bot: ${chosen.title} — ${chosen.reason}${noteStr}`;
+      state.log.unshift({ turn: state.turn, who: 1, text: logText + noteStr });
+      ui.botThinking = false;
+      finishTurn(pIdx);
+    }
+
+    function resolveAbilityForBot(ability, cardColor, notes) {
+      if (!ability) return;
+      const bot = state.players[1];
+      if (ability === 'turn' || ability === 'joker_turn') {
+        state.extraTurnQueued = true;
+        notes.push('ativou Turno Extra');
+      } else if (ability === 'privilege') {
+        if (grantPrivilege(state, 1)) notes.push('ganhou 1 Privilégio');
+      } else if (ability === 'steal') {
+        const stTok = chooseBestStealToken(state, 1);
+        if (stTok) {
+          state.players[0].tokens[stTok]--;
+          bot.tokens[stTok]++;
+          notes.push(`roubou 1 ${COLOR_LABEL[stTok]} de você`);
+        }
+      } else if (ability === 'take_same' && cardColor) {
+        const cells = getCellsOfColor(state.board, cardColor);
+        if (cells.length > 0) {
+          const [r, c] = cells[0];
+          state.board[r][c] = null;
+          bot.tokens[cardColor]++;
+          notes.push(`pegou +1 ${COLOR_LABEL[cardColor]} extra`);
+        }
+      }
+    }
+
+    function applyMoveSilentlyForSim(sim, pIdx, move) {
+      const p = sim.players[pIdx];
+      if (move.type === 'buy') {
+        const card = removeCardFromSource(sim, pIdx, move.source);
+        payForCard(sim, pIdx, card);
+        const jColor = card.color === 'joker' ? chooseBestJokerColor(p, card) : null;
+        applyCardAcquisitionStats(p, card, jColor);
+      } else if (move.type === 'gems') {
+        const trig = lineTriggersPrivilege(move.cells, sim.board);
+        for (const [r, c] of move.cells) {
+          p.tokens[sim.board[r][c]]++;
+          sim.board[r][c] = null;
+        }
+        if (trig) grantPrivilege(sim, 1 - pIdx);
+      } else if (move.type === 'reserve') {
+        const [gr, gc] = move.goldCell;
+        sim.board[gr][gc] = null;
+        p.tokens.gold++;
+        const card = removeCardFromSource(sim, pIdx, move.target);
+        p.reserved.push(card);
+      }
+    }
+
+    // ==================== PLAYER ACTIONS & RESOLUTION PIPELINE ====================
+    function handleBoardCellClick(r, c) {
+      if (state.winner !== null || state.current !== 0 || ui.botThinking) return;
+      const tok = state.board[r][c];
+      if (!tok) return;
+
+      // Mode: Privilege (take 1 non-gold)
+      if (ui.mode === 'privilege') {
+        if (tok === 'gold') { showToast('Privilégio não pode pegar ficha de Ouro.'); return; }
+        pushSnapshot('Antes de usar Privilégio');
+        state.board[r][c] = null;
+        state.players[0].tokens[tok]++;
+        state.players[0].privileges--;
+        state.poolPrivileges++;
+        state.log.unshift({ turn: state.turn, who: 0, text: `Usou Privilégio → pegou 1 ${COLOR_LABEL[tok]}` });
+        playSfx('gem');
+        ui.mode = 'normal';
+        ui.hintData = null;
+        renderAll();
+        showToast(`Privilégio usado: +1 ${COLOR_LABEL[tok]}. Agora faça sua ação obrigatória.`);
+        return;
+      }
+
+      // Mode: Take Same Color (from card ability)
+      if (ui.mode === 'take_same') {
+        if (tok !== ui.pendingTakeSameColor) {
+          showToast(`Escolha uma ficha ${COLOR_LABEL[ui.pendingTakeSameColor]} no tabuleiro.`);
+          return;
+        }
+        state.board[r][c] = null;
+        state.players[0].tokens[tok]++;
+        playSfx('gem');
+        ui.mode = 'normal';
+        ui.pendingTakeSameColor = null;
+        continueAfterPlayerPurchase();
+        return;
+      }
+
+      // Mode: Reserve Gold selection (user clicked Reserve on a card first)
+      if (ui.mode === 'reserve_gold') {
+        if (tok !== 'gold') { showToast('Selecione uma ficha de Ouro no tabuleiro.'); return; }
+        completePlayerReserve([r, c], ui.pendingReserveTarget);
+        return;
+      }
+
+      // Normal Mode: clicking Gold starts reserve flow
+      if (tok === 'gold') {
+        if (state.players[0].reserved.length >= 3) {
+          showToast('Você já tem o máximo de 3 cartas reservadas.');
+          return;
+        }
+        ui.selectedCells = [];
+        ui.pendingGoldCell = [r, c];
+        ui.mode = 'reserve_card';
+        showToast('Ouro selecionado! Toque em uma carta da pirâmide ou em um baralho para reservar.');
+        renderAll();
+        return;
+      }
+
+      // Normal Mode: toggle gem in line selection
+      if (ui.mode === 'reserve_card') {
+        ui.mode = 'normal';
+        ui.pendingGoldCell = null;
+      }
+      const existingIdx = ui.selectedCells.findIndex(([sr, sc]) => sr === r && sc === c);
+      if (existingIdx >= 0) {
+        ui.selectedCells.splice(existingIdx, 1);
+      } else {
+        const next = [...ui.selectedCells, [r, c]];
+        if (next.length <= 3 && isValidLine(next, state.board)) {
+          ui.selectedCells = next;
+          playSfx('gem');
+        } else {
+          // Start fresh selection from this cell if invalid extension
+          ui.selectedCells = [[r, c]];
+          playSfx('gem');
+        }
+      }
+      renderBoard();
+      renderActionButtons();
+    }
+
+    function confirmTakeGems() {
+      if (state.winner !== null || state.current !== 0 || ui.selectedCells.length === 0) return;
+      if (!isValidLine(ui.selectedCells, state.board)) return;
+      pushSnapshot(`Turno ${state.turn} (Você)`);
+
+      const trigPriv = lineTriggersPrivilege(ui.selectedCells, state.board);
+      const names = [];
+      for (const [r, c] of ui.selectedCells) {
+        const tok = state.board[r][c];
+        state.board[r][c] = null;
+        state.players[0].tokens[tok]++;
+        names.push(COLOR_LABEL[tok]);
+      }
+      let extra = '';
+      if (trigPriv) {
+        grantPrivilege(state, 1);
+        extra = ' (+1 Privilégio p/ Bot)';
+      }
+      state.log.unshift({ turn: state.turn, who: 0, text: `Pegou ${names.join(', ')}${extra}` });
+      ui.selectedCells = [];
+      ui.hintData = null;
+      playSfx('gem');
+      checkPlayerDiscardThenFinish();
+    }
+
+    function handleCardClick(source) {
+      if (state.winner !== null || state.current !== 0 || ui.botThinking) return;
+      if (ui.mode === 'take_same' || ui.mode === 'privilege') {
+        showToast('Conclua primeiro a seleção no tabuleiro.');
+        return;
+      }
+      if (ui.mode === 'reserve_card' && ui.pendingGoldCell) {
+        completePlayerReserve(ui.pendingGoldCell, source);
+        return;
+      }
+      const card = source.type === 'pyramid'
+        ? state.pyramid[source.lvl][source.idx]
+        : state.players[0].reserved[source.idx];
+      if (!card) return;
+
+      openCardActionModal(card, source);
+    }
+
+    function handleDeckClick(lvl) {
+      if (state.winner !== null || state.current !== 0 || ui.botThinking) return;
+      if (state.decks[lvl].length === 0) { showToast(`Baralho Nível ${lvl} está vazio.`); return; }
+      if (ui.mode === 'reserve_card' && ui.pendingGoldCell) {
+        completePlayerReserve(ui.pendingGoldCell, { type: 'deck', lvl });
+        return;
+      }
+      const golds = getGoldCells(state.board);
+      if (golds.length === 0) { showToast('Não há Ouro no tabuleiro para reservar do baralho.'); return; }
+      if (state.players[0].reserved.length >= 3) { showToast('Limite de 3 cartas reservadas atingido.'); return; }
+      if (golds.length === 1) {
+        completePlayerReserve(golds[0], { type: 'deck', lvl });
+      } else {
+        ui.mode = 'reserve_gold';
+        ui.pendingReserveTarget = { type: 'deck', lvl };
+        showToast('Escolha qual ficha de Ouro retirar do tabuleiro para reservar do baralho.');
+        renderAll();
+      }
+    }
+
+    function completePlayerReserve(goldCell, target) {
+      pushSnapshot(`Turno ${state.turn} (Você)`);
+      const [gr, gc] = goldCell;
+      state.board[gr][gc] = null;
+      state.players[0].tokens.gold++;
+      let card;
+      if (target.type === 'deck') {
+        card = state.decks[target.lvl].pop();
+      } else {
+        card = removeCardFromSource(state, 0, target);
+      }
+      state.players[0].reserved.push(card);
+      state.log.unshift({ turn: state.turn, who: 0, text: `Reservou Nv.${card.lvl} (${COLOR_LABEL[card.color]}) + 1 Ouro` });
+      resetUIState();
+      playSfx('gem');
+      checkPlayerDiscardThenFinish();
+    }
+
+    // Pending purchase pipeline for player
+    let pendingPurchase = null;
+
+    function startPlayerPurchase(source) {
+      const card = source.type === 'pyramid'
+        ? state.pyramid[source.lvl][source.idx]
+        : state.players[0].reserved[source.idx];
+      if (!card || !canBuyCard(state.players[0], card)) return;
+
+      pushSnapshot(`Turno ${state.turn} (Você)`);
+      const bought = removeCardFromSource(state, 0, source);
+      payForCard(state, 0, bought);
+      playSfx('buy');
+      ui.hintData = null;
+
+      pendingPurchase = { card: bought, step: 'joker' };
+      if (bought.color === 'joker') {
+        openJokerModal(bought);
+      } else {
+        applyCardAcquisitionStats(state.players[0], bought, null);
+        state.log.unshift({ turn: state.turn, who: 0, text: `Comprou Nv.${bought.lvl} ${COLOR_LABEL[bought.color]} (${bought.pts} pts)` });
+        pendingPurchase.step = 'ability';
+        continueAfterPlayerPurchase();
+      }
+    }
+
+    function continueAfterPlayerPurchase() {
+      if (!pendingPurchase) { checkPlayerDiscardThenFinish(); return; }
+      const p = state.players[0];
+      const card = pendingPurchase.card;
+
+      if (pendingPurchase.step === 'ability') {
+        pendingPurchase.step = 'royals';
+        const ab = card.ability;
+        if (ab === 'turn' || ab === 'joker_turn') {
+          state.extraTurnQueued = true;
+          showToast('Turno Extra ativado! Você joga novamente após este turno.');
+        } else if (ab === 'privilege') {
+          grantPrivilege(state, 0);
+          showToast('Habilidade: +1 Privilégio conquistado!');
+        } else if (ab === 'steal') {
+          if (totalNonGoldTokens(state.players[1]) > 0) {
+            openStealModal(() => continueAfterPlayerPurchase());
+            return;
+          }
+        } else if (ab === 'take_same') {
+          const cells = getCellsOfColor(state.board, card.color);
+          if (cells.length === 1) {
+            const [r, c] = cells[0];
+            state.board[r][c] = null;
+            p.tokens[card.color]++;
+            showToast(`Habilidade: +1 ${COLOR_LABEL[card.color]} pega do tabuleiro!`);
+          } else if (cells.length > 1) {
+            ui.mode = 'take_same';
+            ui.pendingTakeSameColor = card.color;
+            renderAll();
+            showToast(`Escolha no tabuleiro 1 ficha ${COLOR_LABEL[card.color]} grátis!`);
+            return;
+          }
+        }
+      }
+
+      if (pendingPurchase.step === 'royals') {
+        const triggers = getUnclaimedRoyalTriggers(p, state.royals);
+        if (triggers.length > 0) {
+          p.royalThresholdsClaimed.push(triggers[0]);
+          openRoyalModal(triggers[0], () => continueAfterPlayerPurchase());
+          return;
+        }
+      }
+
+      pendingPurchase = null;
+      checkPlayerDiscardThenFinish();
+    }
+
+    function checkPlayerDiscardThenFinish() {
+      if (totalTokens(state.players[0]) > 10) {
+        openDiscardModal();
+      } else {
+        finishTurn(0);
+      }
+    }
+
+    function finishTurn(pIdx) {
+      const winReason = checkVictory(state, pIdx);
+      if (winReason) {
+        state.winner = pIdx;
+        state.winReason = winReason;
+        playSfx('win');
+        renderAll();
+        openVictoryModal();
+        return;
+      }
+
+      state.replenishedThisTurn = false;
+      if (state.extraTurnQueued) {
+        state.extraTurnQueued = false;
+        state.turn++;
+        if (pIdx === 0) {
+          showToast('Turno Extra! É sua vez novamente.');
+        } else {
+          state.lastBotReason += ' → Turno Extra do Bot!';
+        }
+      } else {
+        state.current = 1 - pIdx;
+        state.turn++;
+      }
+
+      ui.selectedCells = [];
+      ui.hintData = null;
+      renderAll();
+
+      if (state.current === 1) {
+        scheduleBotTurn();
+      } else if (config.autoCoach) {
+        computeHints();
+      }
+    }
+
+    // ==================== MODALS ====================
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalContent = document.getElementById('modal-content');
+
+    function openModal(html) {
+      modalContent.innerHTML = html;
+      modalBackdrop.classList.add('open');
+    }
+    function closeModal() {
+      modalBackdrop.classList.remove('open');
+      modalContent.innerHTML = '';
+    }
+
+    function openCardActionModal(card, source) {
+      const p = state.players[0];
+      const buyable = canBuyCard(p, card);
+      const { eff, goldNeeded } = getEffectiveCost(p, card);
+      const goldsOnBoard = getGoldCells(state.board);
+      const canReserve = source.type === 'pyramid' && goldsOnBoard.length > 0 && p.reserved.length < 3;
+
+      const costHtml = Object.entries(card.cost).map(([k, v]) => {
+        const disc = (k !== 'pearl') ? (p.bonuses[k] || 0) : 0;
+        const need = Math.max(0, v - disc);
+        return `<span class="cost-chip ${p.tokens[k] >= need ? 'paid' : 'missing'}"><span class="gem-dot g-${k}"></span>${need}${disc ? ` <small style="opacity:.6">(${v}-${disc})</small>` : ''}</span>`;
+      }).join('');
+
+      let warnMsg = '';
+      if (card.color === 'joker' && !hasAnyColorBonus(p)) {
+        warnMsg = '<p class="small-muted" style="color:#fda4af;margin:6px 0;">Regra oficial: você precisa ter ao menos 1 carta com bônus de cor antes de comprar um Coringa.</p>';
+      } else if (buyable && goldNeeded > 0) {
+        warnMsg = `<p class="small-muted" style="color:#fde047;margin:6px 0;">Usará ${goldNeeded} ficha(s) de Ouro como curinga.</p>`;
+      }
+
+      openModal(`
+        <h3 class="modal-title">Carta Nível ${card.lvl} — ${COLOR_LABEL[card.color]}</h3>
+        <p class="modal-sub">
+          <strong>${card.pts}</strong> Pontos • <strong>${card.crowns}</strong> Coroa(s) • <strong>+${card.bonus}</strong> Bônus
+          ${card.ability ? ` • <span style="color:#e9d5ff">${ABILITY_LABEL[card.ability]}</span>` : ''}
+        </p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${costHtml}</div>
+        ${warnMsg}
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+          <button class="btn-primary success" id="m-buy" ${buyable ? '' : 'disabled'}>
+            ${buyable ? '💎 Comprar Carta' : 'Gemas insuficientes para comprar'}
+          </button>
+          ${source.type === 'pyramid' ? `
+            <button class="btn-primary gold" id="m-reserve" ${canReserve ? '' : 'disabled'}>
+              ${canReserve ? '🔒 Reservar Carta + 1 Ouro' : (goldsOnBoard.length === 0 ? 'Sem Ouro no tabuleiro' : 'Limite de 3 reservas atingido')}
+            </button>` : ''}
+          <button class="btn-secondary" id="m-cancel">Fechar</button>
+        </div>
+      `);
+
+      document.getElementById('m-cancel').addEventListener('click', closeModal);
+      if (buyable) {
+        document.getElementById('m-buy').addEventListener('click', () => {
+          closeModal();
+          startPlayerPurchase(source);
+        });
+      }
+      if (canReserve) {
+        document.getElementById('m-reserve').addEventListener('click', () => {
+          closeModal();
+          if (goldsOnBoard.length === 1) {
+            completePlayerReserve(goldsOnBoard[0], source);
+          } else {
+            ui.mode = 'reserve_gold';
+            ui.pendingReserveTarget = source;
+            showToast('Toque na ficha de Ouro que deseja retirar do tabuleiro.');
+            renderAll();
+          }
+        });
+      }
+    }
+
+    function openJokerModal(card) {
+      const p = state.players[0];
+      const validColors = GEM_COLORS.filter(c => p.bonuses[c] > 0);
+      openModal(`
+        <h3 class="modal-title">🌈 Associar Carta Coringa</h3>
+        <p class="modal-sub">Escolha em qual coluna de cor colocar este Coringa (+${card.bonus} bônus e +${card.pts} pts nessa cor):</p>
+        <div class="choice-grid">
+          ${validColors.map(c => `
+            <button class="choice-btn" data-jcolor="${c}">
+              <span class="gem-dot g-${c}"></span>
+              <div>
+                <div>${COLOR_LABEL[c]}</div>
+                <div class="small-muted">${p.colorPoints[c]} pts → ${p.colorPoints[c] + card.pts} pts</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `);
+      modalContent.querySelectorAll('[data-jcolor]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const col = btn.dataset.jcolor;
+          applyCardAcquisitionStats(p, card, col);
+          state.log.unshift({ turn: state.turn, who: 0, text: `Comprou Coringa Nv.${card.lvl} → ${COLOR_LABEL[col]} (${card.pts} pts)` });
+          closeModal();
+          pendingPurchase.step = 'ability';
+          continueAfterPlayerPurchase();
+        });
+      });
+    }
+
+    function openStealModal(onDone) {
+      const opp = state.players[1];
+      const avail = ['pearl','black','red','green','blue','white'].filter(t => opp.tokens[t] > 0);
+      openModal(`
+        <h3 class="modal-title">🤏 Roubar Ficha do Bot</h3>
+        <p class="modal-sub">Escolha 1 ficha (Gema ou Pérola; Ouro não pode ser roubado):</p>
+        <div class="choice-grid">
+          ${avail.map(t => `
+            <button class="choice-btn" data-steal="${t}">
+              <span class="gem-dot g-${t}"></span>
+              <div>${COLOR_LABEL[t]} <span class="small-muted">(Bot tem ${opp.tokens[t]})</span></div>
+            </button>
+          `).join('')}
+        </div>
+      `);
+      modalContent.querySelectorAll('[data-steal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tok = btn.dataset.steal;
+          opp.tokens[tok]--;
+          state.players[0].tokens[tok]++;
+          showToast(`Você roubou 1 ${COLOR_LABEL[tok]} do Bot!`);
+          closeModal();
+          onDone();
+        });
+      });
+    }
+
+    function openRoyalModal(threshold, onDone) {
+      playSfx('royal');
+      const avail = state.royals.filter(r => !r.taken);
+      openModal(`
+        <h3 class="modal-title">👑 ${threshold}ª Coroa Atingida!</h3>
+        <p class="modal-sub">Escolha 1 Carta Real disponível. Seu efeito é ativado imediatamente:</p>
+        <div class="choice-grid">
+          ${avail.map(r => `
+            <button class="choice-btn" data-royal="${r.id}" style="flex-direction:column;align-items:flex-start;">
+              <div style="color:var(--gold-bright);font-size:14px;">👑 ${r.name} (+${r.pts} pts)</div>
+              <div class="small-muted">${r.desc}</div>
+            </button>
+          `).join('')}
+        </div>
+      `);
+      modalContent.querySelectorAll('[data-royal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const royal = state.royals.find(r => r.id === btn.dataset.royal);
+          royal.taken = true;
+          state.players[0].royals.push(royal);
+          state.players[0].points += royal.pts;
+          state.log.unshift({ turn: state.turn, who: 0, text: `Conquistou Carta Real: ${royal.name} (+${royal.pts} pts)` });
+          closeModal();
+          if (royal.ability === 'turn') {
+            state.extraTurnQueued = true;
+            showToast('Carta Real: Turno Extra ativado!');
+            onDone();
+          } else if (royal.ability === 'privilege') {
+            grantPrivilege(state, 0);
+            showToast('Carta Real: +1 Privilégio!');
+            onDone();
+          } else if (royal.ability === 'steal' && totalNonGoldTokens(state.players[1]) > 0) {
+            openStealModal(onDone);
+          } else {
+            onDone();
+          }
+        });
+      });
+    }
+
+    function openDiscardModal() {
+      const p = state.players[0];
+      const excess = totalTokens(p) - 10;
+      if (excess <= 0) { closeModal(); finishTurn(0); return; }
+      const avail = ALL_TOKENS.filter(t => p.tokens[t] > 0);
+      openModal(`
+        <h3 class="modal-title">⚖️ Limite de 10 Fichas</h3>
+        <p class="modal-sub">Você tem <strong>${totalTokens(p)}</strong> fichas. Devolva <strong>${excess}</strong> para a sacola:</p>
+        <div class="choice-grid">
+          ${avail.map(t => `
+            <button class="choice-btn" data-disc="${t}">
+              <span class="gem-dot g-${t}"></span>
+              <div>${COLOR_LABEL[t]} <span class="small-muted">(você tem ${p.tokens[t]})</span></div>
+            </button>
+          `).join('')}
+        </div>
+      `);
+      modalContent.querySelectorAll('[data-disc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tok = btn.dataset.disc;
+          p.tokens[tok]--;
+          state.bag.push(tok);
+          playSfx('gem');
+          openDiscardModal();
+        });
+      });
+    }
+
+    function openSetupModal() {
+      openModal(`
+        <h3 class="modal-title">⚙️ Configurar Partida e Treino</h3>
+        <div class="form-group">
+          <label class="form-label">Dificuldade do Bot</label>
+          <div class="seg-control">
+            <button class="seg-btn ${config.difficulty === 'beginner' ? 'active' : ''}" data-diff="beginner">Iniciante</button>
+            <button class="seg-btn ${config.difficulty === 'tactical' ? 'active' : ''}" data-diff="tactical">Tático</button>
+            <button class="seg-btn ${config.difficulty === 'hard' ? 'active' : ''}" data-diff="hard">Difícil</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quem começa?</label>
+          <div class="seg-control">
+            <button class="seg-btn ${config.firstPlayer === 'you' ? 'active' : ''}" data-first="you">Você</button>
+            <button class="seg-btn ${config.firstPlayer === 'bot' ? 'active' : ''}" data-first="bot">Bot</button>
+            <button class="seg-btn ${config.firstPlayer === 'random' ? 'active' : ''}" data-first="random">Aleatório</button>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span>🔍 Revelar cartas reservadas do Bot (Sandbox)</span>
+          <input type="checkbox" id="chk-reveal" ${config.revealBotReserved ? 'checked' : ''} />
+        </div>
+        <div class="toggle-row">
+          <span>🧠 Atualizar Assistente Tático automaticamente</span>
+          <input type="checkbox" id="chk-autocoach" ${config.autoCoach ? 'checked' : ''} />
+        </div>
+        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:9px;padding:8px 10px;margin-bottom:12px;font-size:11.5px;color:var(--text-2);">
+          <strong>📱 Instalar no Android:</strong> abra este arquivo no Chrome do celular e toque em <em>Menu (⋮) → Adicionar à tela inicial</em> para usar em tela cheia offline.
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary success" id="m-newgame" style="flex:1;">Iniciar Nova Partida</button>
+          <button class="btn-secondary" id="m-apply">Salvar e Voltar</button>
+        </div>
+      `);
+
+      modalContent.querySelectorAll('[data-diff]').forEach(b => b.addEventListener('click', () => {
+        config.difficulty = b.dataset.diff;
+        openSetupModal();
+      }));
+      modalContent.querySelectorAll('[data-first]').forEach(b => b.addEventListener('click', () => {
+        config.firstPlayer = b.dataset.first;
+        openSetupModal();
+      }));
+      document.getElementById('chk-reveal').addEventListener('change', (e) => {
+        config.revealBotReserved = e.target.checked;
+      });
+      document.getElementById('chk-autocoach').addEventListener('change', (e) => {
+        config.autoCoach = e.target.checked;
+      });
+      document.getElementById('m-apply').addEventListener('click', () => {
+        closeModal();
+        renderAll();
+      });
+      document.getElementById('m-newgame').addEventListener('click', () => {
+        closeModal();
+        initGame();
+      });
+    }
+
+    function openVictoryModal() {
+      const youWon = state.winner === 0;
+      const p0 = state.players[0], p1 = state.players[1];
+      openModal(`
+        <h3 class="modal-title">${youWon ? '🏆 Vitória!' : '🤖 O Bot Venceu!'}</h3>
+        <p class="modal-sub">Condição atingida: <strong>${state.winReason}</strong> (Turno ${state.turn})</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+          <div style="background:var(--bg-2);padding:10px;border-radius:9px;">
+            <div style="font-weight:800;color:#6ee7b7;">Você</div>
+            <div class="small-muted">${p0.points} pts • ${p0.crowns} 👑 • Máx cor: ${maxColorPoints(p0)}</div>
+          </div>
+          <div style="background:var(--bg-2);padding:10px;border-radius:9px;">
+            <div style="font-weight:800;color:#fda4af;">Bot (${config.difficulty})</div>
+            <div class="small-muted">${p1.points} pts • ${p1.crowns} 👑 • Máx cor: ${maxColorPoints(p1)}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary success" id="m-rematch" style="flex:1;">Jogar Novamente</button>
+          <button class="btn-secondary" id="m-review">Analisar Tabuleiro</button>
+        </div>
+      `);
+      document.getElementById('m-rematch').addEventListener('click', () => { closeModal(); initGame(); });
+      document.getElementById('m-review').addEventListener('click', closeModal);
+    }
+
+    // ==================== UNDO, JUMP & TACTICAL HINTS ====================
+    function undoTurn() {
+      if (historySnapshots.length <= 1 || ui.botThinking) {
+        showToast('Não há jogadas anteriores para desfazer.');
+        return;
+      }
+      // Pop back to previous player (0) snapshot
+      historySnapshots.pop();
+      while (historySnapshots.length > 1 && historySnapshots[historySnapshots.length - 1].snapshot.current !== 0) {
+        historySnapshots.pop();
+      }
+      state = deepClone(historySnapshots[historySnapshots.length - 1].snapshot);
+      resetUIState();
+      renderAll();
+      showToast(`Retornou ao Turno ${state.turn}.`);
+    }
+
+    function jumpToSnapshot(idx) {
+      if (ui.botThinking || idx < 0 || idx >= historySnapshots.length) return;
+      state = deepClone(historySnapshots[idx].snapshot);
+      historySnapshots = historySnapshots.slice(0, idx + 1);
+      resetUIState();
+      renderAll();
+      showToast(`Linha reaberta a partir do Turno ${state.turn}!`);
+      if (state.current === 1 && state.winner === null) scheduleBotTurn();
+    }
+
+    function computeHints() {
+      if (state.winner !== null || state.current !== 0) {
+        showToast('Aguarde seu turno para gerar dicas táticas.');
+        return;
+      }
+      const moves = generateCandidateMoves(state, 0).slice(0, 3);
+      ui.hintData = moves;
+      ui.activeTab = 'coach';
+      renderAll();
+      if (moves.length > 0) {
+        showToast(`Melhor jogada sugerida: ${moves[0].title}`);
+      }
+    }
+
+    // ==================== RENDERING ====================
+    function renderAll() {
+      renderStatus();
+      renderThreatBanner();
+      renderHUD(0, document.getElementById('hud-you'));
+      renderHUD(1, document.getElementById('hud-bot'));
+      renderPyramid();
+      renderRoyals();
+      renderBoard();
+      renderActionButtons();
+      renderTrainerTabs();
+    }
+
+    function renderStatus() {
+      const diffNames = { beginner: 'Iniciante', tactical: 'Tático', hard: 'Difícil' };
+      document.getElementById('diff-badge').textContent = diffNames[config.difficulty];
+      const pill = document.getElementById('turn-pill');
+      if (state.winner !== null) {
+        pill.className = 'turn-pill ' + (state.winner === 0 ? 'you' : 'bot');
+        pill.textContent = state.winner === 0 ? '🏆 Você Venceu!' : '🤖 Bot Venceu';
+      } else if (state.current === 0) {
+        pill.className = 'turn-pill you';
+        pill.textContent = `Sua vez • Turno ${state.turn}`;
+      } else {
+        pill.className = 'turn-pill bot';
+        pill.textContent = `Bot pensando... • Turno ${state.turn}`;
+      }
+      document.getElementById('bot-thought').textContent = state.lastBotReason;
+      document.getElementById('pool-priv-count').textContent = state.poolPrivileges;
+      document.getElementById('bag-count-top').textContent = state.bag.length;
+
+      const modeMap = {
+        normal: 'Selecione até 3 gemas em linha',
+        privilege: '📜 Modo Privilégio: escolha 1 gema/pérola',
+        reserve_card: '🔒 Escolha carta ou baralho p/ reservar',
+        reserve_gold: '🔒 Escolha qual Ouro retirar',
+        take_same: `💎 Escolha 1 ${COLOR_LABEL[ui.pendingTakeSameColor] || ''} grátis`
+      };
+      document.getElementById('mode-indicator').textContent = modeMap[ui.mode] || '';
+    }
+
+    function renderThreatBanner() {
+      const alerts = [];
+      const checkSide = (p, label) => {
+        if (p.points >= 16) alerts.push(`${label} está com ${p.points}/20 pts`);
+        if (p.crowns >= 7) alerts.push(`${label} está com ${p.crowns}/10 coroas`);
+        const mc = maxColorPoints(p);
+        if (mc >= 7) alerts.push(`${label} tem ${mc}/10 pts na mesma cor`);
+      };
+      checkSide(state.players[1], 'Bot');
+      checkSide(state.players[0], 'Você');
+      const el = document.getElementById('threat-banner');
+      if (alerts.length > 0 && state.winner === null) {
+        el.classList.add('show');
+        document.getElementById('threat-text').textContent = 'Alerta de Vitória: ' + alerts.join(' • ');
+      } else {
+        el.classList.remove('show');
+      }
+    }
+
+    function renderHUD(pIdx, container) {
+      const p = state.players[pIdx];
+      const isTurn = state.current === pIdx && state.winner === null;
+      container.className = 'player-card' + (isTurn ? (pIdx === 0 ? ' active-turn' : ' bot-turn') : '');
+      const mc = maxColorPoints(p);
+      const tokTot = totalTokens(p);
+
+      const resHtml = ALL_TOKENS.map(t => {
+        const cnt = p.tokens[t];
+        const bon = GEM_COLORS.includes(t) ? p.bonuses[t] : 0;
+        const cpts = GEM_COLORS.includes(t) ? p.colorPoints[t] : 0;
+        if (cnt === 0 && bon === 0 && t !== 'gold' && t !== 'pearl') {
+          return `<span class="res-pill" style="opacity:.45"><span class="gem-dot g-${t}"></span>0</span>`;
+        }
+        return `<span class="res-pill">
+          <span class="gem-dot g-${t}"></span>${cnt}
+          ${bon ? `<span class="b-cnt" title="Bônus permanente">+${bon}</span>` : ''}
+          ${cpts ? `<span class="cp-cnt" title="Pontos nessa cor">${cpts}p</span>` : ''}
+        </span>`;
+      }).join('');
+
+      let reservedHtml = '';
+      if (p.reserved.length > 0) {
+        reservedHtml = `<div class="reserved-strip">` + p.reserved.map((card, idx) => {
+          if (pIdx === 1 && !config.revealBotReserved) {
+            return `<div class="hidden-card">🔒 Reservada Nv.${card.lvl}</div>`;
+          }
+          const buyable = pIdx === 0 && canBuyCard(p, card);
+          return renderCardHTML(card, {
+            extraClass: `reserved-mini ${buyable ? 'affordable' : ''}`,
+            attrs: pIdx === 0 ? `data-res-idx="${idx}"` : ''
+          }, p);
+        }).join('') + `</div>`;
+      }
+
+      container.innerHTML = `
+        <div class="p-top">
+          <div class="p-name">${pIdx === 0 ? '👤 Você' : '🤖 Bot'} <span class="small-muted">(${tokTot}/10 fichas)</span></div>
+          <div class="p-badges">
+            <span class="stat-chip ${p.points >= 16 ? 'danger' : ''}">⭐ ${p.points}/20</span>
+            <span class="stat-chip ${p.crowns >= 7 ? 'danger' : (p.crowns === 2 || p.crowns === 5 ? 'warn' : '')}">👑 ${p.crowns}/10</span>
+            <span class="stat-chip">📜 ${p.privileges}</span>
+          </div>
+        </div>
+        <div class="vic-bars">
+          <div class="vic-item">
+            <div class="vic-lbl"><span>Pontos</span><span>${p.points}/20</span></div>
+            <div class="vic-track"><div class="vic-fill pts" style="width:${Math.min(100, p.points * 5)}%"></div></div>
+          </div>
+          <div class="vic-item">
+            <div class="vic-lbl"><span>Coroas</span><span>${p.crowns}/10</span></div>
+            <div class="vic-track"><div class="vic-fill crn" style="width:${Math.min(100, p.crowns * 10)}%"></div></div>
+          </div>
+          <div class="vic-item">
+            <div class="vic-lbl"><span>1 Cor</span><span>${mc}/10</span></div>
+            <div class="vic-track"><div class="vic-fill col" style="width:${Math.min(100, mc * 10)}%"></div></div>
+          </div>
+        </div>
+        <div class="res-row">${resHtml}</div>
+        ${reservedHtml}
+      `;
+
+      if (pIdx === 0) {
+        container.querySelectorAll('[data-res-idx]').forEach(el => {
+          el.addEventListener('click', () => handleCardClick({ type: 'reserved', idx: Number(el.dataset.resIdx) }));
+        });
+      }
+    }
+
+    function renderCardHTML(card, opts, viewerPlayer) {
+      const crownsStr = card.crowns ? '👑'.repeat(card.crowns) : '';
+      const bonusDots = card.bonus ? Array.from({ length: card.bonus }, () => `<span class="gem-dot g-${card.color}"></span>`).join('') : '';
+      const costHtml = Object.entries(card.cost).map(([k, v]) => {
+        const disc = (k !== 'pearl') ? (viewerPlayer.bonuses[k] || 0) : 0;
+        const need = Math.max(0, v - disc);
+        const ok = viewerPlayer.tokens[k] >= need;
+        return `<span class="cost-chip ${ok ? 'paid' : ''}"><span class="gem-dot g-${k}"></span>${need}</span>`;
+      }).join('');
+
+      return `
+        <button class="jewel-card ${opts.extraClass || ''}" ${opts.attrs || ''}>
+          <div class="jc-top c-${card.color}">
+            <span class="jc-pts">${card.pts || ''}</span>
+            <span class="jc-crowns">${crownsStr}</span>
+            <span class="jc-bonus">${bonusDots}</span>
+          </div>
+          ${card.ability ? `<div class="jc-ability">${ABILITY_LABEL[card.ability]}</div>` : ''}
+          <div class="jc-costs">${costHtml}</div>
+        </button>
+      `;
+    }
+
+    function renderPyramid() {
+      const area = document.getElementById('pyramid-area');
+      const p0 = state.players[0];
+      const bestHint = ui.hintData && ui.hintData[0];
+
+      let html = '';
+      for (const lvl of [3, 2, 1]) {
+        const dots = '•'.repeat(lvl);
+        const isResMode = ui.mode === 'reserve_card';
+        html += `<div class="tier-row">
+          <button class="deck-card t${lvl} ${isResMode && state.decks[lvl].length ? 'reserve-target' : ''}" data-deck="${lvl}">
+            <div style="font-size:13px;letter-spacing:2px;">${dots}</div>
+            <div>${state.decks[lvl].length}</div>
+          </button>`;
+        state.pyramid[lvl].forEach((card, idx) => {
+          if (!card) {
+            html += `<div class="jewel-card" style="opacity:.18;border-style:dashed;"></div>`;
+            return;
+          }
+          const buyable = state.current === 0 && canBuyCard(p0, card);
+          const isHinted = bestHint && (bestHint.type === 'buy' || bestHint.type === 'reserve') &&
+            bestHint.card && bestHint.card.id === card.id;
+          const cls = [
+            buyable ? 'affordable' : '',
+            isResMode ? 'reserve-target' : '',
+            isHinted ? 'hint-card' : ''
+          ].join(' ');
+          html += renderCardHTML(card, { extraClass: cls, attrs: `data-lvl="${lvl}" data-idx="${idx}"` }, p0);
+        });
+        html += `</div>`;
+      }
+      area.innerHTML = html;
+
+      area.querySelectorAll('[data-lvl]').forEach(el => {
+        el.addEventListener('click', () => handleCardClick({
+          type: 'pyramid', lvl: Number(el.dataset.lvl), idx: Number(el.dataset.idx)
+        }));
+      });
+      area.querySelectorAll('[data-deck]').forEach(el => {
+        el.addEventListener('click', () => handleDeckClick(Number(el.dataset.deck)));
+      });
+    }
+
+    function renderRoyals() {
+      const area = document.getElementById('royals-area');
+      area.innerHTML = state.royals.map(r => `
+        <div class="royal-card ${r.taken ? 'taken' : ''}">
+          <div class="royal-pts">👑 ${r.pts} pts</div>
+          <div style="font-size:11px;font-weight:700;">${r.name}</div>
+          <div class="royal-ab">${r.ability ? ABILITY_LABEL[r.ability] : 'Prestígio puro'}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById('board-grid');
+      const bestHint = ui.hintData && ui.hintData[0];
+      const hintCells = bestHint && bestHint.type === 'gems' ? bestHint.cells
+        : (bestHint && bestHint.type === 'reserve' ? [bestHint.goldCell] : []);
+
+      let html = '';
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const tok = state.board[r][c];
+          const isCenter = r === 2 && c === 2;
+          const isSel = ui.selectedCells.some(([sr, sc]) => sr === r && sc === c) ||
+            (ui.pendingGoldCell && ui.pendingGoldCell[0] === r && ui.pendingGoldCell[1] === c);
+          const isHint = hintCells.some(([hr, hc]) => hr === r && hc === c);
+          let dimmed = false;
+          if (ui.mode === 'privilege' && tok === 'gold') dimmed = true;
+          if (ui.mode === 'reserve_gold' && tok !== 'gold') dimmed = true;
+          if (ui.mode === 'take_same' && tok !== ui.pendingTakeSameColor) dimmed = true;
+
+          const sIdx = SPIRAL.findIndex(([sr, sc]) => sr === r && sc === c) + 1;
+          html += `
+            <button class="board-cell ${isCenter ? 'center-cell' : ''} ${isSel ? 'selected' : ''} ${isHint ? 'hint-cell' : ''} ${tok ? 'selectable' : ''} ${dimmed ? 'dimmed' : ''}"
+              data-r="${r}" data-c="${c}" aria-label="${tok ? COLOR_LABEL[tok] : 'Vazio'}">
+              ${tok ? `<span class="board-token g-${tok}"></span>` : ''}
+              <span class="spiral-idx">${sIdx}</span>
+            </button>
+          `;
+        }
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll('.board-cell').forEach(el => {
+        el.addEventListener('click', () => handleBoardCellClick(Number(el.dataset.r), Number(el.dataset.c)));
+      });
+    }
+
+    function renderActionButtons() {
+      const yourTurn = state.current === 0 && state.winner === null && !ui.botThinking;
+      const cnt = ui.selectedCells.length;
+      const trigPriv = cnt > 0 && lineTriggersPrivilege(ui.selectedCells, state.board);
+
+      const btnConf = document.getElementById('btn-confirm-gems');
+      btnConf.disabled = !yourTurn || cnt === 0;
+      btnConf.textContent = cnt > 0
+        ? `Pegar ${cnt} Gema(s)${trigPriv ? ' ⚠️+Priv Bot' : ''}`
+        : 'Pegar Gemas (0)';
+
+      const dockConf = document.getElementById('dock-confirm');
+      dockConf.disabled = btnConf.disabled;
+      dockConf.textContent = cnt > 0 ? `Pegar (${cnt})${trigPriv ? ' ⚠️' : ''}` : 'Pegar (0)';
+
+      document.getElementById('btn-clear-sel').disabled = cnt === 0 && ui.mode === 'normal';
+
+      const canPriv = yourTurn && state.players[0].privileges > 0 && !state.replenishedThisTurn &&
+        getAllValidLines(state.board).length > 0;
+      const btnPriv = document.getElementById('btn-use-priv');
+      btnPriv.disabled = !canPriv;
+      btnPriv.classList.toggle('active-mode', ui.mode === 'privilege');
+      btnPriv.textContent = ui.mode === 'privilege' ? 'Cancelar Privilégio' : `📜 Usar Privilégio (${state.players[0].privileges})`;
+
+      const dockPriv = document.getElementById('dock-priv');
+      dockPriv.disabled = !canPriv;
+      dockPriv.classList.toggle('active-mode', ui.mode === 'privilege');
+
+      const canRep = yourTurn && state.bag.length > 0 && !state.replenishedThisTurn;
+      document.getElementById('btn-replenish').disabled = !canRep;
+      document.getElementById('btn-undo-top').disabled = historySnapshots.length <= 1 || ui.botThinking;
+      document.getElementById('dock-undo').disabled = historySnapshots.length <= 1 || ui.botThinking;
+    }
+
+    function renderTrainerTabs() {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === ui.activeTab);
+      });
+      document.getElementById('tab-coach').style.display = ui.activeTab === 'coach' ? 'block' : 'none';
+      document.getElementById('tab-bag').style.display = ui.activeTab === 'bag' ? 'block' : 'none';
+      document.getElementById('tab-history').style.display = ui.activeTab === 'history' ? 'block' : 'none';
+
+      // 1. Coach Tab
+      const coachEl = document.getElementById('tab-coach');
+      const evalScore = Math.round(evaluateBoardState(state, 0));
+      const evalText = evalScore > 12 ? 'Vantagem sua' : (evalScore < -12 ? 'Vantagem do Bot' : 'Posição equilibrada');
+      let coachHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span class="small-muted">Avaliação posicional: <strong style="color:${evalScore >= 0 ? '#6ee7b7' : '#fda4af'}">${evalScore >= 0 ? '+' : ''}${evalScore}</strong> (${evalText})</span>
+          <button class="btn-secondary" id="btn-calc-hint" style="min-height:28px;padding:3px 9px;font-size:11px;">💡 Analisar Jogadas</button>
+        </div>
+      `;
+      if (ui.hintData && ui.hintData.length > 0) {
+        coachHtml += ui.hintData.map((m, i) => `
+          <div class="coach-card ${i === 0 ? 'best' : ''}">
+            <div class="coach-rank">
+              <span>${i === 0 ? '🥇' : (i === 1 ? '🥈' : '🥉')} ${m.title}</span>
+              <span class="small-muted">Score ${Math.round(m.score)}</span>
+            </div>
+            <div class="coach-desc">${m.reason}</div>
+          </div>
+        `).join('');
+      } else {
+        coachHtml += `<p class="small-muted" style="margin:6px 0;">Toque em <strong>Analisar Jogadas</strong> ou <strong>Dica</strong> para ver as 3 melhores linhas táticas no seu turno, com destaque visual no tabuleiro.</p>`;
+      }
+      coachEl.innerHTML = coachHtml;
+      document.getElementById('btn-calc-hint').addEventListener('click', computeHints);
+
+      // 2. Bag Tracker Tab
+      const bagEl = document.getElementById('tab-bag');
+      const bagTot = state.bag.length;
+      const counts = emptyTokens();
+      state.bag.forEach(t => counts[t]++);
+      const emptySlots = state.board.flat().filter(x => x === null).length;
+      bagEl.innerHTML = `
+        <div class="small-muted" style="margin-bottom:8px;">
+          Fichas na sacola: <strong>${bagTot}</strong> • Espaços vazios no tabuleiro: <strong>${emptySlots}</strong>
+          ${bagTot > 0 && emptySlots > 0 ? ' (Prob. de sair ao menos 1 ao repor)' : ''}
+        </div>
+        <div class="bag-grid">
+          ${ALL_TOKENS.map(t => {
+            const k = counts[t];
+            // Hypergeometric prob of >= 1 drawn when drawing min(emptySlots, bagTot)
+            let prob = 0;
+            if (bagTot > 0 && k > 0 && emptySlots > 0) {
+              const draw = Math.min(emptySlots, bagTot);
+              let pNone = 1;
+              for (let i = 0; i < draw; i++) {
+                pNone *= Math.max(0, (bagTot - k - i)) / (bagTot - i);
+              }
+              prob = Math.round((1 - pNone) * 100);
+            }
+            return `
+              <div class="bag-row">
+                <div class="bag-left"><span class="gem-dot g-${t}"></span>${COLOR_LABEL[t]}</div>
+                <div><strong>${k}</strong> <span class="bag-pct">${prob}%</span></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // 3. History & Branching Tab
+      const histEl = document.getElementById('tab-history');
+      if (state.log.length === 0) {
+        histEl.innerHTML = `<p class="small-muted">Nenhuma jogada registrada ainda. Cada turno salvo pode ser reaberto aqui para testar linhas alternativas.</p>`;
+      } else {
+        histEl.innerHTML = `<div class="history-list">` + state.log.slice(0, 25).map((item, idx) => {
+          const snapIdx = historySnapshots.findIndex(s => s.turn === item.turn && s.who === item.who);
+          return `
+            <div class="hist-item">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                <span class="hist-who ${item.who === 0 ? 'you' : 'bot'}">T${item.turn}</span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.text}</span>
+              </div>
+              ${snapIdx >= 0 ? `<button class="hist-jump" data-jump="${snapIdx}">Rejogar</button>` : ''}
+            </div>
+          `;
+        }).join('') + `</div>`;
+        histEl.querySelectorAll('[data-jump]').forEach(b => {
+          b.addEventListener('click', () => jumpToSnapshot(Number(b.dataset.jump)));
+        });
+      }
+    }
+
+    // ==================== TOAST ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    // ==================== GLOBAL EVENT LISTENERS ====================
+    document.getElementById('btn-confirm-gems').addEventListener('click', confirmTakeGems);
+    document.getElementById('dock-confirm').addEventListener('click', confirmTakeGems);
+
+    document.getElementById('btn-clear-sel').addEventListener('click', () => {
+      ui.selectedCells = [];
+      if (ui.mode !== 'take_same') {
+        ui.mode = 'normal';
+        ui.pendingGoldCell = null;
+        ui.pendingReserveTarget = null;
+      }
+      renderBoard();
+      renderActionButtons();
+      renderStatus();
+    });
+
+    function togglePrivilegeMode() {
+      if (state.current !== 0 || state.players[0].privileges <= 0 || state.replenishedThisTurn) return;
+      ui.mode = ui.mode === 'privilege' ? 'normal' : 'privilege';
+      ui.selectedCells = [];
+      renderAll();
+    }
+    document.getElementById('btn-use-priv').addEventListener('click', togglePrivilegeMode);
+    document.getElementById('dock-priv').addEventListener('click', togglePrivilegeMode);
+
+    document.getElementById('btn-replenish').addEventListener('click', () => {
+      if (state.current !== 0 || state.bag.length === 0 || state.replenishedThisTurn) return;
+      pushSnapshot('Antes de repor tabuleiro');
+      replenishBoardState(state, 0);
+      state.log.unshift({ turn: state.turn, who: 0, text: 'Repôs o tabuleiro (+1 Privilégio p/ Bot)' });
+      playSfx('gem');
+      ui.mode = 'normal';
+      ui.selectedCells = [];
+      ui.hintData = null;
+      renderAll();
+      showToast('Tabuleiro reposto seguindo a espiral! Bot recebeu +1 Privilégio.');
+    });
+
+    document.getElementById('btn-hint-top').addEventListener('click', computeHints);
+    document.getElementById('dock-hint').addEventListener('click', computeHints);
+    document.getElementById('btn-undo-top').addEventListener('click', undoTurn);
+    document.getElementById('dock-undo').addEventListener('click', undoTurn);
+    document.getElementById('btn-setup').addEventListener('click', openSetupModal);
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').classList.toggle('active', soundEnabled);
+      showToast(soundEnabled ? 'Som ativado' : 'Som silenciado');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.activeTab = btn.dataset.tab;
+        renderTrainerTabs();
+      });
+    });
+
+    // Close setup/card modal when tapping backdrop (not mandatory resolution modals)
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop && !pendingPurchase && totalTokens(state.players[0]) <= 10) {
+        closeModal();
+      }
+    });
+
+    // Start Game!
+    window.addEventListener('load', () => {
+      initGame();
+    });
+  })();
+  </script>
+</body>
+</html>
