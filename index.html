@@ -59,17 +59,18 @@
     /* Top App Bar */
     .topbar {
       position: sticky; top: 0; z-index: 40;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 12px;
+      width: 100%; max-width: 100vw;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
       background: rgba(11, 17, 32, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
     .brand {
-      display: flex; align-items: center; gap: 8px;
-      font-weight: 800; font-size: 15px; letter-spacing: 0.02em;
+      display: flex; align-items: center; gap: 6px;
+      font-weight: 800; font-size: 14px; letter-spacing: 0.01em;
       color: var(--gold-bright);
-      white-space: nowrap;
+      white-space: nowrap; min-width: 0; overflow: hidden;
     }
     .brand-badge {
       font-size: 10px; font-weight: 700; text-transform: uppercase;
@@ -94,12 +95,15 @@
 
     /* Turn & Status Banner */
     .status-strip {
+      width: 100%; max-width: 100vw;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 12px;
+      padding: 7px 10px;
       background: linear-gradient(90deg, rgba(24,34,56,0.9), rgba(15,23,42,0.9));
       border-bottom: 1px solid var(--border);
-      font-size: 12.5px;
+      font-size: 12px;
+      overflow: hidden;
     }
+    .status-strip > * { min-width: 0; }
     .turn-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px;
@@ -113,12 +117,17 @@
 
     /* Main Responsive Shell */
     .app-shell {
+      width: 100%;
       max-width: 1320px;
       margin: 0 auto;
-      padding: 10px 10px 92px;
+      padding: 8px 8px 96px;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
+    }
+    .app-shell > *, .flex-col, .panel, .hud-grid, .hud-grid > *, .player-card, .pyramid, .tier-row {
+      min-width: 0;
+      max-width: 100%;
     }
     @media (min-width: 1024px) {
       .app-shell {
@@ -329,7 +338,8 @@
     .pyramid { display: flex; flex-direction: column; gap: 8px; }
     .tier-row {
       display: flex; align-items: stretch; gap: 6px;
-      overflow-x: auto; padding-bottom: 3px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
       scrollbar-width: thin;
     }
     .deck-card {
@@ -401,7 +411,10 @@
     .cost-chip .gem-dot { width: 9px; height: 9px; }
 
     /* Royals Row */
-    .royals-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .royals-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    @media (min-width: 560px) {
+      .royals-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
     .royal-card {
       background: linear-gradient(155deg, rgba(88, 28, 135, 0.45), rgba(30, 27, 75, 0.85));
       border: 1px solid rgba(234, 179, 8, 0.45);
