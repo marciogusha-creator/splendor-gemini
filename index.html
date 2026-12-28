@@ -589,107 +589,272 @@
 
     .small-muted { font-size: 11px; color: var(--text-3); }
     .flex-col { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Sticky Top Group (Header + Compact 2-line Player Resources) */
+    .sticky-top-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      background: rgba(8, 13, 26, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+    .sticky-top-wrap .topbar {
+      position: static;
+      background: transparent;
+      backdrop-filter: none;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+    }
+    .sticky-hud-bar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 5px 8px 6px;
+    }
+    .sticky-hud-bar .hud-grid {
+      gap: 5px;
+    }
+    .sticky-hud-bar .player-card {
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: rgba(20, 30, 50, 0.88);
+    }
+    .sticky-hud-bar .p-top {
+      margin-bottom: 3px;
+      gap: 4px;
+    }
+    .sticky-hud-bar .p-name {
+      font-size: 12px;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .sticky-hud-bar .p-badges {
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+    .sticky-hud-bar .stat-chip {
+      padding: 1px 5px;
+      font-size: 10.5px;
+      gap: 2px;
+    }
+    .sticky-hud-bar .res-row {
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sticky-hud-bar .res-row::-webkit-scrollbar { display: none; }
+    .sticky-hud-bar .res-pill {
+      padding: 1px 5px;
+      font-size: 10.5px;
+      gap: 3px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .sticky-hud-bar .gem-dot { width: 11px; height: 11px; }
+    .turn-pill {
+      padding: 2px 7px;
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+    .icon-btn { min-height: 30px; padding: 4px 7px; }
+    .res-badge-btn {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 1px 5px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      background: rgba(245, 158, 11, 0.22); border: 1px solid var(--border-gold);
+      color: var(--gold-bright);
+    }
+
+    /* Desktop 2-column ordering: Board left/right */
+    @media (min-width: 1024px) {
+      .app-shell {
+        grid-template-columns: minmax(340px, 0.92fr) minmax(0, 1.38fr);
+      }
+    }
+
+    /* Board Footer: Bot Last Move Visual Box + Compact Controls */
+    .board-footer-row {
+      width: 100%;
+      max-width: 332px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .bot-move-box {
+      flex: 1;
+      min-width: 0;
+      background: rgba(127, 29, 29, 0.28);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      border-radius: 9px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+    .bot-move-box.flash {
+      animation: botFlash 1.2s ease;
+    }
+    @keyframes botFlash {
+      0% { background: rgba(244, 63, 94, 0.55); border-color: #fda4af; transform: scale(1.02); }
+      100% { background: rgba(127, 29, 29, 0.28); border-color: rgba(244, 63, 94, 0.42); transform: scale(1); }
+    }
+    .bot-move-hdr {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fda4af;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .bot-move-body {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-1);
+      font-weight: 600;
+    }
+    .bot-move-body .gem-dot { width: 14px; height: 14px; }
+    .board-compact-actions {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-action-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .compact-act {
+      min-width: 36px;
+      min-height: 34px;
+      padding: 4px 8px;
+      font-size: 14px;
+    }
+    .desktop-only-confirm { display: none; }
+    @media (min-width: 1024px) {
+      .desktop-only-confirm { display: inline-flex; min-height: 32px; font-size: 12px; padding: 4px 10px; }
+    }
+
+    /* Bot Highlight on Board & Pyramid */
+    .board-cell.bot-last-cell {
+      border-color: #f43f5e !important;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.78), inset 0 0 10px rgba(244, 63, 94, 0.35) !important;
+      background: rgba(244, 63, 94, 0.22) !important;
+    }
+    .jewel-card.bot-last-card {
+      border-color: #f43f5e !important;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.8), 0 0 14px rgba(244, 63, 94, 0.45) !important;
+    }
+
   </style>
 </head>
 <body>
 
-  <!-- Top Navigation -->
-  <header class="topbar">
-    <div class="brand">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-        <path d="M2 9l4-5h12l4 5-10 12L2 9z" fill="rgba(250,204,21,0.2)"/>
-        <path d="M2 9h20M6 4l4 5 2 12 2-12 4-5"/>
-      </svg>
-      <span>Splendor Duel</span>
-      <span class="brand-badge" id="diff-badge">Tático</span>
-    </div>
-    <div class="topbar-actions">
-      <button class="icon-btn gold" id="btn-hint-top" title="Pedir dica tática">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-        <span class="lbl">Dica</span>
-      </button>
-      <button class="icon-btn" id="btn-undo-top" title="Desfazer último turno">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-        <span class="lbl">Desfazer</span>
-      </button>
-      <button class="icon-btn" id="btn-sound" title="Alternar som">
-        <svg id="sound-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-      </button>
-      <button class="icon-btn" id="btn-setup" title="Configurações e Nova Partida">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span class="lbl">Menu</span>
-      </button>
-    </div>
-  </header>
+  <!-- Sticky Top Header + Compact Player Resources -->
+  <div class="sticky-top-wrap" id="sticky-top-wrap">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M2 9l4-5h12l4 5-10 12L2 9z" fill="rgba(250,204,21,0.2)"/>
+          <path d="M2 9h20M6 4l4 5 2 12 2-12 4-5"/>
+        </svg>
+        <span>Splendor Duel</span>
+        <span class="brand-badge" id="diff-badge">Tático</span>
+        <span class="turn-pill you" id="turn-pill">Sua vez • T1</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn gold" id="btn-hint-top" title="Pedir dica tática">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <span class="lbl">Dica</span>
+        </button>
+        <button class="icon-btn" id="btn-undo-top" title="Desfazer último turno">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          <span class="lbl">Desfazer</span>
+        </button>
+        <button class="icon-btn" id="btn-sound" title="Alternar som">
+          <svg id="sound-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-setup" title="Configurações e Nova Partida">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="lbl">Menu</span>
+        </button>
+      </div>
+    </header>
 
-  <!-- Turn & Bot Explanation Strip -->
-  <div class="status-strip">
-    <span class="turn-pill you" id="turn-pill">Sua vez • Turno 1</span>
-    <span class="bot-thought" id="bot-thought">Selecione até 3 gemas em linha ou compre/reserve uma carta.</span>
+    <!-- Fixed Compact Player Resource Blocks -->
+    <div class="sticky-hud-bar">
+      <div class="hud-grid">
+        <div class="player-card active-turn" id="hud-you"></div>
+        <div class="player-card" id="hud-bot"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Main Workspace -->
   <main class="app-shell">
-    <!-- Left Column: HUD + Pyramid + Royals -->
-    <section class="flex-col">
-      <!-- Threat Alert Banner -->
+    <!-- Column 1 (Mobile Top): Threat Banner + 5x5 Board + Bot Last Move -->
+    <section class="flex-col col-board">
       <div class="threat-banner" id="threat-banner">
         <span>⚠️</span>
         <span id="threat-text"></span>
       </div>
 
-      <!-- Players HUD -->
-      <div class="hud-grid">
-        <div class="player-card active-turn" id="hud-you"></div>
-        <div class="player-card" id="hud-bot"></div>
+      <!-- 5x5 Gem Board -->
+      <div class="panel board-panel">
+        <div class="panel-hdr" style="margin-bottom:6px;">
+          <div class="panel-title">🎯 Tabuleiro 5×5</div>
+          <span class="small-muted" id="mode-indicator">Selecione até 3 gemas</span>
+        </div>
+        <div class="board-wrap">
+          <div class="pool-strip">
+            <span>📜 Privilégios: <strong id="pool-priv-count">2</strong>/3</span>
+            <span>🎒 Sacola: <strong id="bag-count-top">0</strong></span>
+          </div>
+          <div class="board-grid" id="board-grid"></div>
+          <!-- Bot Last Move Visual Box + Compact Action Buttons -->
+          <div class="board-footer-row">
+            <div class="bot-move-box" id="bot-move-box">
+              <div class="bot-move-hdr">🤖 Bot</div>
+              <div class="bot-move-body" id="bot-move-body"><span class="small-muted">Aguardando jogada</span></div>
+            </div>
+            <div class="board-compact-actions">
+              <button class="btn-primary success desktop-only-confirm" id="btn-confirm-gems" disabled>Pegar (0)</button>
+              <div class="icon-action-row">
+                <button class="btn-secondary compact-act" id="btn-use-priv" title="Usar Privilégio">📜</button>
+                <button class="btn-secondary compact-act" id="btn-replenish" title="Repor Tabuleiro (+1 Priv. Bot)">🎒</button>
+                <button class="btn-secondary compact-act" id="btn-clear-sel" title="Limpar seleção" disabled>✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
 
+    <!-- Column 2 (Mobile Below Board): Pyramid -> Royals -> Tactical Trainer -->
+    <section class="flex-col col-cards">
       <!-- Jewel Pyramid -->
       <div class="panel">
-        <div class="panel-hdr">
-          <div class="panel-title">
-            <span>💎 Pirâmide de Joias</span>
-            <span class="small-muted" id="pyramid-hint">(toque em uma carta para comprar ou reservar)</span>
-          </div>
+        <div class="panel-hdr" style="margin-bottom:6px;">
+          <div class="panel-title">💎 Pirâmide de Joias</div>
         </div>
         <div class="pyramid" id="pyramid-area"></div>
       </div>
 
-      <!-- Royal Cards -->
+      <!-- Royal Cards (After Board & Pyramid) -->
       <div class="panel">
-        <div class="panel-hdr">
-          <div class="panel-title">👑 Cartas Reais (3ª e 6ª Coroa)</div>
-          <span class="small-muted">Efeito imediato ao conquistar</span>
+        <div class="panel-hdr" style="margin-bottom:6px;">
+          <div class="panel-title">👑 Cartas Reais</div>
+          <span class="small-muted">3ª e 6ª Coroa</span>
         </div>
         <div class="royals-row" id="royals-area"></div>
-      </div>
-    </section>
-
-    <!-- Right Column: 5x5 Board + Tactical Trainer Panel -->
-    <section class="flex-col">
-      <!-- 5x5 Gem Board -->
-      <div class="panel">
-        <div class="panel-hdr">
-          <div class="panel-title">🎯 Tabuleiro 5×5 (Espiral)</div>
-          <span class="small-muted" id="mode-indicator">Modo normal</span>
-        </div>
-        <div class="board-wrap">
-          <div class="pool-strip">
-            <span>📜 Privilégios no tabuleiro: <strong id="pool-priv-count">2</strong>/3</span>
-            <span>🎒 Sacola: <strong id="bag-count-top">0</strong></span>
-          </div>
-          <div class="board-grid" id="board-grid"></div>
-          <div class="board-controls">
-            <div class="action-bar">
-              <button class="btn-primary success" id="btn-confirm-gems" disabled>Pegar Gemas (0)</button>
-              <button class="btn-secondary" id="btn-clear-sel" disabled>Limpar</button>
-            </div>
-            <div class="action-bar">
-              <button class="btn-secondary" id="btn-use-priv" style="flex:1;">📜 Usar Privilégio</button>
-              <button class="btn-secondary" id="btn-replenish" style="flex:1;">🎒 Repor (+1 Priv. Bot)</button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- Tactical Trainer, Bag Tracker & History -->
@@ -909,7 +1074,8 @@
       pendingTakeSameColor: null,
       activeTab: 'coach',       // 'coach' | 'bag' | 'history'
       hintData: null,           // top 3 recommended moves
-      botThinking: false
+      botThinking: false,
+      botVisualMove: null       // { type:'gems'|'buy'|'reserve'|'pass', cells:[], tokens:[], card:null, label:'', highlightCardId:null }
     };
 
     function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -1001,6 +1167,7 @@
       ui.pendingTakeSameColor = null;
       ui.hintData = null;
       ui.botThinking = false;
+      ui.botVisualMove = null;
     }
 
     function pushSnapshot(label) {
@@ -1605,7 +1772,43 @@
         chosen = bestMove;
       }
 
-      // Execute chosen move on real state
+      // Show visual preview on board/pyramid before applying so the user sees the Bot's move clearly
+      if (chosen.type === 'gems') {
+        ui.botVisualMove = {
+          type: 'gems',
+          cells: chosen.cells.map(x => [...x]),
+          tokens: chosen.cells.map(([r, c]) => state.board[r][c]),
+          label: 'Bot pegou:'
+        };
+      } else if (chosen.type === 'buy') {
+        ui.botVisualMove = {
+          type: 'buy',
+          cells: [],
+          card: chosen.card,
+          highlightCardId: chosen.card.id,
+          label: `Bot comprou Nv.${chosen.card.lvl}:`
+        };
+      } else if (chosen.type === 'reserve') {
+        ui.botVisualMove = {
+          type: 'reserve',
+          cells: [chosen.goldCell],
+          tokens: ['gold'],
+          card: chosen.card,
+          highlightCardId: chosen.card.id,
+          label: `Bot reservou Nv.${chosen.card.lvl} + Ouro`
+        };
+      }
+      renderBoard();
+      renderPyramid();
+      renderBotMoveBox(true);
+
+      setTimeout(() => {
+        finalizeBotChosenMove(pIdx, bot, chosen, notes);
+      }, 950);
+    }
+
+    function finalizeBotChosenMove(pIdx, bot, chosen, notes) {
+      if (state.winner !== null || state.current !== 1) return;
       let logText = '';
       if (chosen.type === 'buy') {
         const card = removeCardFromSource(state, pIdx, chosen.source);
@@ -2345,26 +2548,55 @@
       const pill = document.getElementById('turn-pill');
       if (state.winner !== null) {
         pill.className = 'turn-pill ' + (state.winner === 0 ? 'you' : 'bot');
-        pill.textContent = state.winner === 0 ? '🏆 Você Venceu!' : '🤖 Bot Venceu';
+        pill.textContent = state.winner === 0 ? '🏆 Vitória' : '🤖 Bot';
       } else if (state.current === 0) {
         pill.className = 'turn-pill you';
-        pill.textContent = `Sua vez • Turno ${state.turn}`;
+        pill.textContent = `Sua vez • T${state.turn}`;
       } else {
         pill.className = 'turn-pill bot';
-        pill.textContent = `Bot pensando... • Turno ${state.turn}`;
+        pill.textContent = `Bot • T${state.turn}`;
       }
-      document.getElementById('bot-thought').textContent = state.lastBotReason;
       document.getElementById('pool-priv-count').textContent = state.poolPrivileges;
       document.getElementById('bag-count-top').textContent = state.bag.length;
 
       const modeMap = {
-        normal: 'Selecione até 3 gemas em linha',
-        privilege: '📜 Modo Privilégio: escolha 1 gema/pérola',
-        reserve_card: '🔒 Escolha carta ou baralho p/ reservar',
-        reserve_gold: '🔒 Escolha qual Ouro retirar',
-        take_same: `💎 Escolha 1 ${COLOR_LABEL[ui.pendingTakeSameColor] || ''} grátis`
+        normal: 'Até 3 gemas em linha',
+        privilege: '📜 Escolha 1 gema/pérola',
+        reserve_card: '🔒 Toque numa carta/baralho',
+        reserve_gold: '🔒 Escolha o Ouro',
+        take_same: `💎 +1 ${COLOR_LABEL[ui.pendingTakeSameColor] || ''} grátis`
       };
       document.getElementById('mode-indicator').textContent = modeMap[ui.mode] || '';
+      renderBotMoveBox(false);
+    }
+
+    function renderBotMoveBox(shouldFlash) {
+      const box = document.getElementById('bot-move-box');
+      const body = document.getElementById('bot-move-body');
+      if (!box || !body) return;
+      if (shouldFlash) {
+        box.classList.remove('flash');
+        void box.offsetWidth;
+        box.classList.add('flash');
+      }
+      const vm = ui.botVisualMove;
+      if (!vm) {
+        body.innerHTML = `<span class="small-muted">${state.current === 1 ? 'Pensando...' : 'Aguardando turno'}</span>`;
+        return;
+      }
+      if (vm.type === 'gems') {
+        const dots = vm.tokens.map(t => `<span class="gem-dot g-${t}" title="${COLOR_LABEL[t]}"></span>`).join('');
+        body.innerHTML = `<span>Pegou:</span> ${dots}`;
+      } else if (vm.type === 'buy' && vm.card) {
+        const c = vm.card;
+        body.innerHTML = `<span>Comprou Nv.${c.lvl}</span> <span class="gem-dot g-${c.color}"></span> <span>${c.pts ? c.pts+'p' : ''}${c.crowns ? ' 👑'+c.crowns : ''}</span>`;
+      } else if (vm.type === 'reserve') {
+        const c = vm.card;
+        const info = config.revealBotReserved && c ? `<span class="gem-dot g-${c.color}"></span>` : '🔒';
+        body.innerHTML = `<span>Reservou Nv.${c ? c.lvl : ''}</span> ${info} + <span class="gem-dot g-gold"></span>`;
+      } else {
+        body.innerHTML = `<span class="small-muted">${vm.label || 'Passou'}</span>`;
+      }
     }
 
     function renderThreatBanner() {
@@ -2401,56 +2633,63 @@
           return `<span class="res-pill" style="opacity:.45"><span class="gem-dot g-${t}"></span>0</span>`;
         }
         return `<span class="res-pill">
-          <span class="gem-dot g-${t}"></span>${cnt}
-          ${bon ? `<span class="b-cnt" title="Bônus permanente">+${bon}</span>` : ''}
-          ${cpts ? `<span class="cp-cnt" title="Pontos nessa cor">${cpts}p</span>` : ''}
+          <span class="gem-dot g-${t}"></span>${cnt}${bon ? `<span class="b-cnt">+${bon}</span>` : ''}${cpts ? `<span class="cp-cnt">${cpts}p</span>` : ''}
         </span>`;
       }).join('');
 
-      let reservedHtml = '';
-      if (p.reserved.length > 0) {
-        reservedHtml = `<div class="reserved-strip">` + p.reserved.map((card, idx) => {
-          if (pIdx === 1 && !config.revealBotReserved) {
-            return `<div class="hidden-card">🔒 Reservada Nv.${card.lvl}</div>`;
-          }
-          const buyable = pIdx === 0 && canBuyCard(p, card);
-          return renderCardHTML(card, {
-            extraClass: `reserved-mini ${buyable ? 'affordable' : ''}`,
-            attrs: pIdx === 0 ? `data-res-idx="${idx}"` : ''
-          }, p);
-        }).join('') + `</div>`;
-      }
+      const resBtn = p.reserved.length > 0
+        ? `<button class="res-badge-btn" data-open-res="${pIdx}" title="Ver cartas reservadas">🔒${p.reserved.length}</button>`
+        : '';
 
       container.innerHTML = `
         <div class="p-top">
-          <div class="p-name">${pIdx === 0 ? '👤 Você' : '🤖 Bot'} <span class="small-muted">(${tokTot}/10 fichas)</span></div>
+          <div class="p-name">
+            ${pIdx === 0 ? `👤 Você <span class="small-muted">(${tokTot}/10)</span>` : `🤖 Bot`}
+            ${resBtn}
+          </div>
           <div class="p-badges">
-            <span class="stat-chip ${p.points >= 16 ? 'danger' : ''}">⭐ ${p.points}/20</span>
-            <span class="stat-chip ${p.crowns >= 7 ? 'danger' : (p.crowns === 2 || p.crowns === 5 ? 'warn' : '')}">👑 ${p.crowns}/10</span>
-            <span class="stat-chip">📜 ${p.privileges}</span>
-          </div>
-        </div>
-        <div class="vic-bars">
-          <div class="vic-item">
-            <div class="vic-lbl"><span>Pontos</span><span>${p.points}/20</span></div>
-            <div class="vic-track"><div class="vic-fill pts" style="width:${Math.min(100, p.points * 5)}%"></div></div>
-          </div>
-          <div class="vic-item">
-            <div class="vic-lbl"><span>Coroas</span><span>${p.crowns}/10</span></div>
-            <div class="vic-track"><div class="vic-fill crn" style="width:${Math.min(100, p.crowns * 10)}%"></div></div>
-          </div>
-          <div class="vic-item">
-            <div class="vic-lbl"><span>1 Cor</span><span>${mc}/10</span></div>
-            <div class="vic-track"><div class="vic-fill col" style="width:${Math.min(100, mc * 10)}%"></div></div>
+            <span class="stat-chip ${p.points >= 16 ? 'danger' : ''}" title="Pontos de Prestígio">⭐ ${p.points}/20</span>
+            <span class="stat-chip ${p.crowns >= 7 ? 'danger' : (p.crowns === 2 || p.crowns === 5 ? 'warn' : '')}" title="Coroas">👑 ${p.crowns}/10</span>
+            <span class="stat-chip ${mc >= 7 ? 'danger' : ''}" title="Máximo de pontos na mesma cor">🎨 ${mc}/10</span>
+            <span class="stat-chip" title="Privilégios">📜 ${p.privileges}</span>
           </div>
         </div>
         <div class="res-row">${resHtml}</div>
-        ${reservedHtml}
       `;
 
+      const openResBtn = container.querySelector('[data-open-res]');
+      if (openResBtn) {
+        openResBtn.addEventListener('click', () => openReservedModal(pIdx));
+      }
+    }
+
+    function openReservedModal(pIdx) {
+      const p = state.players[pIdx];
+      if (p.reserved.length === 0) return;
+      const cardsHtml = p.reserved.map((card, idx) => {
+        if (pIdx === 1 && !config.revealBotReserved) {
+          return `<div class="hidden-card">🔒 Reservada Nv.${card.lvl} (oculta)</div>`;
+        }
+        const buyable = pIdx === 0 && state.current === 0 && canBuyCard(p, card);
+        return renderCardHTML(card, {
+          extraClass: `reserved-mini ${buyable ? 'affordable' : ''}`,
+          attrs: pIdx === 0 ? `data-modal-res="${idx}"` : ''
+        }, p);
+      }).join('');
+      openModal(`
+        <h3 class="modal-title">🔒 Cartas Reservadas — ${pIdx === 0 ? 'Você' : 'Bot'} (${p.reserved.length}/3)</h3>
+        <p class="modal-sub">${pIdx === 0 ? 'Toque em uma carta reservada para comprar.' : 'Cartas reservadas pelo Bot (Modo Sandbox).'}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">${cardsHtml}</div>
+        <button class="btn-secondary" id="m-close-res" style="width:100%;">Fechar</button>
+      `);
+      document.getElementById('m-close-res').addEventListener('click', closeModal);
       if (pIdx === 0) {
-        container.querySelectorAll('[data-res-idx]').forEach(el => {
-          el.addEventListener('click', () => handleCardClick({ type: 'reserved', idx: Number(el.dataset.resIdx) }));
+        modalContent.querySelectorAll('[data-modal-res]').forEach(el => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.dataset.modalRes);
+            closeModal();
+            handleCardClick({ type: 'reserved', idx });
+          });
         });
       }
     }
@@ -2500,10 +2739,12 @@
           const buyable = state.current === 0 && canBuyCard(p0, card);
           const isHinted = bestHint && (bestHint.type === 'buy' || bestHint.type === 'reserve') &&
             bestHint.card && bestHint.card.id === card.id;
+          const isBotCard = ui.botVisualMove && ui.botVisualMove.highlightCardId === card.id;
           const cls = [
             buyable ? 'affordable' : '',
             isResMode ? 'reserve-target' : '',
-            isHinted ? 'hint-card' : ''
+            isHinted ? 'hint-card' : '',
+            isBotCard ? 'bot-last-card' : ''
           ].join(' ');
           html += renderCardHTML(card, { extraClass: cls, attrs: `data-lvl="${lvl}" data-idx="${idx}"` }, p0);
         });
@@ -2546,6 +2787,7 @@
           const isSel = ui.selectedCells.some(([sr, sc]) => sr === r && sc === c) ||
             (ui.pendingGoldCell && ui.pendingGoldCell[0] === r && ui.pendingGoldCell[1] === c);
           const isHint = hintCells.some(([hr, hc]) => hr === r && hc === c);
+          const isBotLast = ui.botVisualMove && ui.botVisualMove.cells && ui.botVisualMove.cells.some(([br, bc]) => br === r && bc === c);
           let dimmed = false;
           if (ui.mode === 'privilege' && tok === 'gold') dimmed = true;
           if (ui.mode === 'reserve_gold' && tok !== 'gold') dimmed = true;
@@ -2553,7 +2795,7 @@
 
           const sIdx = SPIRAL.findIndex(([sr, sc]) => sr === r && sc === c) + 1;
           html += `
-            <button class="board-cell ${isCenter ? 'center-cell' : ''} ${isSel ? 'selected' : ''} ${isHint ? 'hint-cell' : ''} ${tok ? 'selectable' : ''} ${dimmed ? 'dimmed' : ''}"
+            <button class="board-cell ${isCenter ? 'center-cell' : ''} ${isSel ? 'selected' : ''} ${isHint ? 'hint-cell' : ''} ${isBotLast ? 'bot-last-cell' : ''} ${tok ? 'selectable' : ''} ${dimmed ? 'dimmed' : ''}"
               data-r="${r}" data-c="${c}" aria-label="${tok ? COLOR_LABEL[tok] : 'Vazio'}">
               ${tok ? `<span class="board-token g-${tok}"></span>` : ''}
               <span class="spiral-idx">${sIdx}</span>
@@ -2589,7 +2831,7 @@
       const btnPriv = document.getElementById('btn-use-priv');
       btnPriv.disabled = !canPriv;
       btnPriv.classList.toggle('active-mode', ui.mode === 'privilege');
-      btnPriv.textContent = ui.mode === 'privilege' ? 'Cancelar Privilégio' : `📜 Usar Privilégio (${state.players[0].privileges})`;
+      btnPriv.textContent = ui.mode === 'privilege' ? '✕' : `📜${state.players[0].privileges}`;
 
       const dockPriv = document.getElementById('dock-priv');
       dockPriv.disabled = !canPriv;
