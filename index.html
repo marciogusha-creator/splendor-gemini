@@ -40,7 +40,7 @@
       color: var(--text-1);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: clip;
       font-size: 14px;
       line-height: 1.35;
     }
@@ -590,15 +590,59 @@
     .small-muted { font-size: 11px; color: var(--text-3); }
     .flex-col { display: flex; flex-direction: column; gap: 10px; }
 
-    /* Sticky Top Group (Header + Compact 2-line Player Resources) */
+    /* Fixed Top Group (Header + Compact 2-line Player Resources) — never scrolls away */
     .sticky-top-wrap {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 45;
-      background: rgba(8, 13, 26, 0.96);
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 50;
+      background: rgba(8, 13, 26, 0.97);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(56, 189, 248, 0.32);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+    /* Floating Resume Choice Button (when peeking at board during Joker/Steal/Royal/Discard modal) */
+    .resume-choice-btn {
+      position: fixed;
+      bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 55;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d97706, #eab308);
+      color: #0b1120;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 8px 26px rgba(234, 179, 8, 0.5), 0 0 0 2px rgba(253, 224, 71, 0.7);
+      white-space: nowrap;
+      max-width: 92vw;
+      animation: pulseGold 1.6s infinite;
+    }
+    .resume-choice-btn.show { display: inline-flex; }
+    @media (min-width: 1024px) {
+      .resume-choice-btn { bottom: 20px; }
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 8px 24px rgba(234, 179, 8, 0.45), 0 0 0 2px rgba(253, 224, 71, 0.75); }
+      50% { box-shadow: 0 8px 30px rgba(234, 179, 8, 0.7), 0 0 0 6px rgba(253, 224, 71, 0.15); }
+    }
+    /* 5-to-10 line Match Mistake Analysis Box */
+    .analysis-report-box {
+      background: rgba(8, 13, 26, 0.78);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.48;
+      color: var(--text-1);
+      white-space: pre-line;
+      margin-top: 6px;
     }
     .sticky-top-wrap .topbar {
       position: static;
@@ -879,6 +923,9 @@
     <button class="btn-secondary" id="dock-undo">↩️</button>
   </div>
 
+  <!-- Floating Button to Return to Pending Choice Modal -->
+  <button class="resume-choice-btn" id="btn-resume-modal">↩️ Voltar à escolha</button>
+
   <!-- Interactive Modal (Card Action, Joker Color, Steal, Royal, Discard, Setup, Victory) -->
   <div class="modal-backdrop" id="modal-backdrop">
     <div class="modal-box" id="modal-content"></div>
@@ -1075,7 +1122,9 @@
       activeTab: 'coach',       // 'coach' | 'bag' | 'history'
       hintData: null,           // top 3 recommended moves
       botThinking: false,
-      botVisualMove: null       // { type:'gems'|'buy'|'reserve'|'pass', cells:[], tokens:[], card:null, label:'', highlightCardId:null }
+      botVisualMove: null,      // { type:'gems'|'buy'|'reserve'|'pass', cells:[], tokens:[], card:null, label:'', highlightCardId:null }
+      suspendedModal: null,     // { label: string, reopen: Function }
+      analysisText: ''          // 5-10 line mistake & advantage report
     };
 
     function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -1146,7 +1195,8 @@
         winner: null,
         winReason: '',
         lastBotReason: first === 1 ? 'Bot inicia a partida...' : 'Você começa! Bot recebeu 1 Privilégio inicial.',
-        log: []
+        log: [],
+        turnAnalysis: []
       };
 
       historySnapshots = [];
@@ -1168,6 +1218,9 @@
       ui.hintData = null;
       ui.botThinking = false;
       ui.botVisualMove = null;
+      ui.suspendedModal = null;
+      ui.analysisText = '';
+      updateResumeButton();
     }
 
     function pushSnapshot(label) {
@@ -1923,6 +1976,7 @@
 
     // ==================== PLAYER ACTIONS & RESOLUTION PIPELINE ====================
     function handleBoardCellClick(r, c) {
+      if (ui.suspendedModal) { showToast('Toque no botão amarelo para concluir a escolha pendente.'); return; }
       if (state.winner !== null || state.current !== 0 || ui.botThinking) return;
       const tok = state.board[r][c];
       if (!tok) return;
@@ -2006,9 +2060,10 @@
     function confirmTakeGems() {
       if (state.winner !== null || state.current !== 0 || ui.selectedCells.length === 0) return;
       if (!isValidLine(ui.selectedCells, state.board)) return;
-      pushSnapshot(`Turno ${state.turn} (Você)`);
-
       const trigPriv = lineTriggersPrivilege(ui.selectedCells, state.board);
+      const previewNames = ui.selectedCells.map(([r, c]) => COLOR_LABEL[state.board[r][c]]).join(', ');
+      recordPlayerDecision('gems', `Pegou ${previewNames}`, { cells: ui.selectedCells, gavePriv: trigPriv });
+      pushSnapshot(`Turno ${state.turn} (Você)`);
       const names = [];
       for (const [r, c] of ui.selectedCells) {
         const tok = state.board[r][c];
@@ -2029,6 +2084,7 @@
     }
 
     function handleCardClick(source) {
+      if (ui.suspendedModal) { showToast('Toque no botão amarelo para concluir a escolha pendente.'); return; }
       if (state.winner !== null || state.current !== 0 || ui.botThinking) return;
       if (ui.mode === 'take_same' || ui.mode === 'privilege') {
         showToast('Conclua primeiro a seleção no tabuleiro.');
@@ -2047,6 +2103,7 @@
     }
 
     function handleDeckClick(lvl) {
+      if (ui.suspendedModal) { showToast('Toque no botão amarelo para concluir a escolha pendente.'); return; }
       if (state.winner !== null || state.current !== 0 || ui.botThinking) return;
       if (state.decks[lvl].length === 0) { showToast(`Baralho Nível ${lvl} está vazio.`); return; }
       if (ui.mode === 'reserve_card' && ui.pendingGoldCell) {
@@ -2067,6 +2124,8 @@
     }
 
     function completePlayerReserve(goldCell, target) {
+      const targetCard = target.type === 'pyramid' ? state.pyramid[target.lvl][target.idx] : null;
+      recordPlayerDecision('reserve', targetCard ? `Reservou Nv.${targetCard.lvl} (${COLOR_LABEL[targetCard.color]})` : `Reservou do baralho Nv.${target.lvl}`, { card: targetCard });
       pushSnapshot(`Turno ${state.turn} (Você)`);
       const [gr, gc] = goldCell;
       state.board[gr][gc] = null;
@@ -2093,6 +2152,7 @@
         : state.players[0].reserved[source.idx];
       if (!card || !canBuyCard(state.players[0], card)) return;
 
+      recordPlayerDecision('buy', `Comprou Nv.${card.lvl} (${COLOR_LABEL[card.color]})`, { card });
       pushSnapshot(`Turno ${state.turn} (Você)`);
       const bought = removeCardFromSource(state, 0, source);
       payForCard(state, 0, bought);
@@ -2203,6 +2263,146 @@
       }
     }
 
+
+    // ==================== TURN MISTAKE & ADVANTAGE ANALYZER ====================
+    function recordPlayerDecision(actionType, actualDesc, opts = {}) {
+      try {
+        const candidates = generateCandidateMoves(state, 0).filter(m => m.type !== 'replenish_hint');
+        if (!candidates.length) return;
+        const best = candidates[0];
+        let actualScore = best.score - 6;
+        if (actionType === 'buy' && opts.card) {
+          const match = candidates.find(m => m.type === 'buy' && m.card && m.card.id === opts.card.id);
+          actualScore = match ? match.score : scoreCardDesirability(state, 0, opts.card) + 10;
+        } else if (actionType === 'gems' && opts.cells) {
+          const toksKey = opts.cells.map(([r, c]) => state.board[r][c]).sort().join(',');
+          const match = candidates.find(m => m.type === 'gems' && m.cells.map(([r, c]) => state.board[r][c]).sort().join(',') === toksKey);
+          actualScore = match ? match.score : (opts.cells.length * 4 - (opts.gavePriv ? 7.5 : 0));
+        } else if (actionType === 'reserve' && opts.card) {
+          const match = candidates.find(m => m.type === 'reserve' && m.card && m.card.id === opts.card.id);
+          actualScore = match ? match.score : 8;
+        } else if (actionType === 'replenish') {
+          const nonGold = getAllValidLines(state.board).filter(l => l.length === 1).length;
+          actualScore = nonGold <= 3 ? best.score : (best.score - 12);
+        }
+
+        const loss = Math.max(0, Math.round(best.score - actualScore));
+        const gavePriv = !!opts.gavePriv;
+        const bestIsDifferent = (actionType !== best.type) || loss >= 4;
+
+        // Check if Bot can immediately win or buy a big card left open
+        const opp = state.players[1];
+        let leftBotThreat = '';
+        for (const lvl of [3, 2, 1]) {
+          for (const c of state.pyramid[lvl]) {
+            if (!c || (opts.card && opts.card.id === c.id)) continue;
+            if (canBuyCard(opp, c) && (opp.points + c.pts >= 20 || opp.crowns + c.crowns >= 10 || c.pts >= 4 || c.crowns >= 2)) {
+              leftBotThreat = `deixou Nv.${lvl} (${c.pts}p/${c.crowns}👑) livre p/ o Bot`;
+              break;
+            }
+          }
+          if (leftBotThreat) break;
+        }
+
+        state.turnAnalysis.push({
+          turn: state.turn,
+          actionType,
+          actualDesc,
+          bestTitle: best.title,
+          bestReason: best.reason,
+          loss,
+          gavePriv,
+          leftBotThreat,
+          bestIsDifferent
+        });
+      } catch (e) {}
+    }
+
+    function buildMatchAnalysisReport() {
+      const evalScore = Math.round(evaluateBoardState(state, 0));
+      const p0 = state.players[0], p1 = state.players[1];
+      const lines = [];
+
+      const statusTxt = evalScore > 12 ? `vantagem sua (+${evalScore})`
+        : (evalScore < -12 ? `vantagem do Bot (${evalScore})` : `equilíbrio (${evalScore >= 0 ? '+' : ''}${evalScore})`);
+      lines.push(`📊 Panorama (T${state.turn}): ${statusTxt} | Você ${p0.points}p/${p0.crowns}👑 vs Bot ${p1.points}p/${p1.crowns}👑.`);
+
+      const records = state.turnAnalysis || [];
+      if (records.length === 0) {
+        const top = generateCandidateMoves(state, 0)[0];
+        lines.push(`• Ainda não há jogadas suas registradas para auditar erros.`);
+        if (top) {
+          lines.push(`• Melhor abertura agora: ${top.title}.`);
+          lines.push(`• Motivo: ${top.reason}.`);
+        }
+        lines.push(`• Dica geral: evite dar Privilégios grátis ao Bot (3 iguais, 2 Pérolas ou Repor cedo).`);
+        return lines.slice(0, 10).join('\n');
+      }
+
+      // Rank biggest mistakes / advantages given to Bot
+      const ranked = records
+        .map(r => ({
+          ...r,
+          severity: r.loss + (r.gavePriv ? 9 : 0) + (r.leftBotThreat ? 14 : 0)
+        }))
+        .filter(r => r.severity >= 5 && (r.bestIsDifferent || r.gavePriv || r.leftBotThreat))
+        .sort((a, b) => b.severity - a.severity);
+
+      if (ranked.length === 0) {
+        lines.push(`✅ Sem erros graves até aqui: suas escolhas acompanharam as melhores linhas.`);
+      } else {
+        const topIssues = ranked.slice(0, 3);
+        for (const item of topIssues) {
+          const flags = [];
+          if (item.gavePriv) flags.push('deu 1 Privilégio ao Bot');
+          if (item.leftBotThreat) flags.push(item.leftBotThreat);
+          if (item.loss >= 6) flags.push(`perdeu ~${item.loss} pts de ritmo`);
+          const why = flags.length ? flags.join(' e ') : 'jogada subótima';
+          lines.push(`• T${item.turn} (${why}): você fez "${item.actualDesc}".`);
+          lines.push(`  ↳ Melhor teria sido: ${item.bestTitle} (${item.bestReason}).`);
+        }
+      }
+
+      // Current immediate advice (1-2 lines)
+      if (state.winner === null && state.current === 0) {
+        const nowBest = generateCandidateMoves(state, 0)[0];
+        if (nowBest) {
+          lines.push(`🎯 Próximo passo sugerido: ${nowBest.title}.`);
+        }
+      } else if (p1.privileges >= 2) {
+        lines.push(`⚠️ Atenção: o Bot acumula ${p1.privileges} Privilégios — evite ações que entreguem mais.`);
+      }
+
+      return lines.slice(0, 10).join('\n');
+    }
+
+    function updateResumeButton() {
+      const btn = document.getElementById('btn-resume-modal');
+      if (!btn) return;
+      if (ui.suspendedModal && !modalBackdrop.classList.contains('open')) {
+        btn.textContent = ui.suspendedModal.label;
+        btn.classList.add('show');
+      } else {
+        btn.classList.remove('show');
+      }
+    }
+
+    function suspendCurrentModal() {
+      if (!ui.suspendedModal) return;
+      closeModal();
+      updateResumeButton();
+      showToast('Você pode inspecionar o tabuleiro. Toque no botão amarelo para voltar à escolha.');
+    }
+
+    function syncFixedTopOffset() {
+      const wrap = document.getElementById('sticky-top-wrap');
+      const main = document.querySelector('.app-shell');
+      if (wrap && main) {
+        const h = wrap.getBoundingClientRect().height;
+        main.style.paddingTop = (Math.ceil(h) + 8) + 'px';
+      }
+    }
+
     // ==================== MODALS ====================
     const modalBackdrop = document.getElementById('modal-backdrop');
     const modalContent = document.getElementById('modal-content');
@@ -2281,9 +2481,10 @@
     function openJokerModal(card) {
       const p = state.players[0];
       const validColors = GEM_COLORS.filter(c => p.bonuses[c] > 0);
+      ui.suspendedModal = { label: '↩️ Voltar: Escolher Cor (Coringa)', reopen: () => openJokerModal(card) };
       openModal(`
         <h3 class="modal-title">🌈 Associar Carta Coringa</h3>
-        <p class="modal-sub">Escolha em qual coluna de cor colocar este Coringa (+${card.bonus} bônus e +${card.pts} pts nessa cor):</p>
+        <p class="modal-sub">Escolha qual cor copiar (+${card.bonus} bônus e +${card.pts} pts nessa cor). Toque fora para olhar o tabuleiro:</p>
         <div class="choice-grid">
           ${validColors.map(c => `
             <button class="choice-btn" data-jcolor="${c}">
@@ -2295,10 +2496,15 @@
             </button>
           `).join('')}
         </div>
+        <button class="btn-secondary" id="m-peek-board" style="width:100%;margin-top:10px;">👁️ Olhar tabuleiro e pedras</button>
       `);
+      updateResumeButton();
+      document.getElementById('m-peek-board').addEventListener('click', suspendCurrentModal);
       modalContent.querySelectorAll('[data-jcolor]').forEach(btn => {
         btn.addEventListener('click', () => {
           const col = btn.dataset.jcolor;
+          ui.suspendedModal = null;
+          updateResumeButton();
           applyCardAcquisitionStats(p, card, col);
           state.log.unshift({ turn: state.turn, who: 0, text: `Comprou Coringa Nv.${card.lvl} → ${COLOR_LABEL[col]} (${card.pts} pts)` });
           closeModal();
@@ -2311,9 +2517,10 @@
     function openStealModal(onDone) {
       const opp = state.players[1];
       const avail = ['pearl','black','red','green','blue','white'].filter(t => opp.tokens[t] > 0);
+      ui.suspendedModal = { label: '↩️ Voltar: Roubar Pedra do Bot', reopen: () => openStealModal(onDone) };
       openModal(`
-        <h3 class="modal-title">🤏 Roubar Ficha do Bot</h3>
-        <p class="modal-sub">Escolha 1 ficha (Gema ou Pérola; Ouro não pode ser roubado):</p>
+        <h3 class="modal-title">🤏 Roubar Pedra do Bot</h3>
+        <p class="modal-sub">Escolha 1 ficha (Gema ou Pérola; Ouro não pode). Toque fora para olhar o tabuleiro:</p>
         <div class="choice-grid">
           ${avail.map(t => `
             <button class="choice-btn" data-steal="${t}">
@@ -2322,10 +2529,15 @@
             </button>
           `).join('')}
         </div>
+        <button class="btn-secondary" id="m-peek-board" style="width:100%;margin-top:10px;">👁️ Olhar tabuleiro e pedras</button>
       `);
+      updateResumeButton();
+      document.getElementById('m-peek-board').addEventListener('click', suspendCurrentModal);
       modalContent.querySelectorAll('[data-steal]').forEach(btn => {
         btn.addEventListener('click', () => {
           const tok = btn.dataset.steal;
+          ui.suspendedModal = null;
+          updateResumeButton();
           opp.tokens[tok]--;
           state.players[0].tokens[tok]++;
           showToast(`Você roubou 1 ${COLOR_LABEL[tok]} do Bot!`);
@@ -2338,9 +2550,10 @@
     function openRoyalModal(threshold, onDone) {
       playSfx('royal');
       const avail = state.royals.filter(r => !r.taken);
+      ui.suspendedModal = { label: '↩️ Voltar: Escolher Carta Real', reopen: () => openRoyalModal(threshold, onDone) };
       openModal(`
         <h3 class="modal-title">👑 ${threshold}ª Coroa Atingida!</h3>
-        <p class="modal-sub">Escolha 1 Carta Real disponível. Seu efeito é ativado imediatamente:</p>
+        <p class="modal-sub">Escolha 1 Carta Real disponível. Toque fora para olhar o tabuleiro:</p>
         <div class="choice-grid">
           ${avail.map(r => `
             <button class="choice-btn" data-royal="${r.id}" style="flex-direction:column;align-items:flex-start;">
@@ -2349,9 +2562,14 @@
             </button>
           `).join('')}
         </div>
+        <button class="btn-secondary" id="m-peek-board" style="width:100%;margin-top:10px;">👁️ Olhar tabuleiro e pedras</button>
       `);
+      updateResumeButton();
+      document.getElementById('m-peek-board').addEventListener('click', suspendCurrentModal);
       modalContent.querySelectorAll('[data-royal]').forEach(btn => {
         btn.addEventListener('click', () => {
+          ui.suspendedModal = null;
+          updateResumeButton();
           const royal = state.royals.find(r => r.id === btn.dataset.royal);
           royal.taken = true;
           state.players[0].royals.push(royal);
@@ -2378,11 +2596,18 @@
     function openDiscardModal() {
       const p = state.players[0];
       const excess = totalTokens(p) - 10;
-      if (excess <= 0) { closeModal(); finishTurn(0); return; }
+      if (excess <= 0) {
+        ui.suspendedModal = null;
+        updateResumeButton();
+        closeModal();
+        finishTurn(0);
+        return;
+      }
       const avail = ALL_TOKENS.filter(t => p.tokens[t] > 0);
+      ui.suspendedModal = { label: `↩️ Voltar: Descartar ${excess} ficha(s)`, reopen: () => openDiscardModal() };
       openModal(`
         <h3 class="modal-title">⚖️ Limite de 10 Fichas</h3>
-        <p class="modal-sub">Você tem <strong>${totalTokens(p)}</strong> fichas. Devolva <strong>${excess}</strong> para a sacola:</p>
+        <p class="modal-sub">Você tem <strong>${totalTokens(p)}</strong> fichas. Devolva <strong>${excess}</strong> para a sacola. Toque fora para olhar o tabuleiro:</p>
         <div class="choice-grid">
           ${avail.map(t => `
             <button class="choice-btn" data-disc="${t}">
@@ -2391,7 +2616,10 @@
             </button>
           `).join('')}
         </div>
+        <button class="btn-secondary" id="m-peek-board" style="width:100%;margin-top:10px;">👁️ Olhar tabuleiro e pedras</button>
       `);
+      updateResumeButton();
+      document.getElementById('m-peek-board').addEventListener('click', suspendCurrentModal);
       modalContent.querySelectorAll('[data-disc]').forEach(btn => {
         btn.addEventListener('click', () => {
           const tok = btn.dataset.disc;
@@ -2540,6 +2768,7 @@
       renderBoard();
       renderActionButtons();
       renderTrainerTabs();
+      syncFixedTopOffset();
     }
 
     function renderStatus() {
@@ -2644,7 +2873,7 @@
       container.innerHTML = `
         <div class="p-top">
           <div class="p-name">
-            ${pIdx === 0 ? `👤 Você <span class="small-muted">(${tokTot}/10)</span>` : `🤖 Bot`}
+            ${pIdx === 0 ? `👤 Você` : `🤖 Bot`} <span class="small-muted">(${tokTot}/10)</span>
             ${resBtn}
           </div>
           <div class="p-badges">
@@ -2701,7 +2930,7 @@
         const disc = (k !== 'pearl') ? (viewerPlayer.bonuses[k] || 0) : 0;
         const need = Math.max(0, v - disc);
         const ok = viewerPlayer.tokens[k] >= need;
-        return `<span class="cost-chip ${ok ? 'paid' : ''}"><span class="gem-dot g-${k}"></span>${need}</span>`;
+        return `<span class="cost-chip ${ok ? 'paid' : ''}"><span class="gem-dot g-${k}"></span>${v}</span>`;
       }).join('');
 
       return `
@@ -2856,12 +3085,14 @@
       const evalScore = Math.round(evaluateBoardState(state, 0));
       const evalText = evalScore > 12 ? 'Vantagem sua' : (evalScore < -12 ? 'Vantagem do Bot' : 'Posição equilibrada');
       let coachHtml = `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <span class="small-muted">Avaliação posicional: <strong style="color:${evalScore >= 0 ? '#6ee7b7' : '#fda4af'}">${evalScore >= 0 ? '+' : ''}${evalScore}</strong> (${evalText})</span>
-          <button class="btn-secondary" id="btn-calc-hint" style="min-height:28px;padding:3px 9px;font-size:11px;">💡 Analisar Jogadas</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+          <span class="small-muted">Posição: <strong style="color:${evalScore >= 0 ? '#6ee7b7' : '#fda4af'}">${evalScore >= 0 ? '+' : ''}${evalScore}</strong> (${evalText})</span>
+          <button class="btn-primary gold" id="btn-calc-hint" style="flex:0 0 auto;min-height:30px;padding:4px 10px;font-size:11.5px;">🧠 Analisar Jogadas</button>
         </div>
       `;
-      if (ui.hintData && ui.hintData.length > 0) {
+      if (ui.analysisText) {
+        coachHtml += `<div class="analysis-report-box">${ui.analysisText}</div>`;
+      } else if (ui.hintData && ui.hintData.length > 0) {
         coachHtml += ui.hintData.map((m, i) => `
           <div class="coach-card ${i === 0 ? 'best' : ''}">
             <div class="coach-rank">
@@ -2872,10 +3103,13 @@
           </div>
         `).join('');
       } else {
-        coachHtml += `<p class="small-muted" style="margin:6px 0;">Toque em <strong>Analisar Jogadas</strong> ou <strong>Dica</strong> para ver as 3 melhores linhas táticas no seu turno, com destaque visual no tabuleiro.</p>`;
+        coachHtml += `<p class="small-muted" style="margin:6px 0;">Toque em <strong>Analisar Jogadas</strong> para ver um resumo de 5 a 10 linhas mostrando onde você perdeu vantagem ou favoreceu o Bot e o que deveria ter feito.</p>`;
       }
       coachEl.innerHTML = coachHtml;
-      document.getElementById('btn-calc-hint').addEventListener('click', computeHints);
+      document.getElementById('btn-calc-hint').addEventListener('click', () => {
+        ui.analysisText = buildMatchAnalysisReport();
+        renderTrainerTabs();
+      });
 
       // 2. Bag Tracker Tab
       const bagEl = document.getElementById('tab-bag');
@@ -2971,6 +3205,7 @@
 
     document.getElementById('btn-replenish').addEventListener('click', () => {
       if (state.current !== 0 || state.bag.length === 0 || state.replenishedThisTurn) return;
+      recordPlayerDecision('replenish', 'Repôs o tabuleiro', { gavePriv: true });
       pushSnapshot('Antes de repor tabuleiro');
       replenishBoardState(state, 0);
       state.log.unshift({ turn: state.turn, who: 0, text: 'Repôs o tabuleiro (+1 Privilégio p/ Bot)' });
@@ -3001,16 +3236,28 @@
       });
     });
 
-    // Close setup/card modal when tapping backdrop (not mandatory resolution modals)
+    // Clicking outside a choice modal suspends it so the user can inspect the board; regular modals simply close
     modalBackdrop.addEventListener('click', (e) => {
-      if (e.target === modalBackdrop && !pendingPurchase && totalTokens(state.players[0]) <= 10) {
-        closeModal();
+      if (e.target === modalBackdrop) {
+        if (ui.suspendedModal) {
+          suspendCurrentModal();
+        } else {
+          closeModal();
+        }
+      }
+    });
+
+    document.getElementById('btn-resume-modal').addEventListener('click', () => {
+      if (ui.suspendedModal && typeof ui.suspendedModal.reopen === 'function') {
+        ui.suspendedModal.reopen();
       }
     });
 
     // Start Game!
+    window.addEventListener('resize', syncFixedTopOffset);
     window.addEventListener('load', () => {
       initGame();
+      syncFixedTopOffset();
     });
   })();
   </script>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splendor-duel-v4';
+const CACHE_NAME = 'splendor-duel-v5';
 const ASSETS = [
   './',
   './index.html',
