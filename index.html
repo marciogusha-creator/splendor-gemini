@@ -55,6 +55,7 @@
     }
     button:active:not(:disabled) { transform: scale(0.96); }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.rule-blocked { opacity: 0.45; }
 
     /* Top App Bar */
     .topbar {
@@ -2020,8 +2021,14 @@
         return;
       }
 
-      // Normal Mode: clicking Gold starts reserve flow
+      // Normal Mode: clicking Gold toggles reserve flow on/off
       if (tok === 'gold') {
+        if (ui.mode === 'reserve_card' && ui.pendingGoldCell && ui.pendingGoldCell[0] === r && ui.pendingGoldCell[1] === c) {
+          ui.mode = 'normal';
+          ui.pendingGoldCell = null;
+          renderAll();
+          return;
+        }
         if (state.players[0].reserved.length >= 3) {
           showToast('Você já tem o máximo de 3 cartas reservadas.');
           return;
@@ -2029,15 +2036,17 @@
         ui.selectedCells = [];
         ui.pendingGoldCell = [r, c];
         ui.mode = 'reserve_card';
-        showToast('Ouro selecionado! Toque em uma carta da pirâmide ou em um baralho para reservar.');
+        showToast('Ouro selecionado! Toque em uma carta/baralho para reservar, ou toque no Ouro novamente para cancelar.');
         renderAll();
         return;
       }
 
       // Normal Mode: toggle gem in line selection
+      let exitedReserve = false;
       if (ui.mode === 'reserve_card') {
         ui.mode = 'normal';
         ui.pendingGoldCell = null;
+        exitedReserve = true;
       }
       const existingIdx = ui.selectedCells.findIndex(([sr, sc]) => sr === r && sc === c);
       if (existingIdx >= 0) {
@@ -2055,6 +2064,10 @@
       }
       renderBoard();
       renderActionButtons();
+      if (exitedReserve) {
+        renderPyramid();
+        renderStatus();
+      }
     }
 
     function confirmTakeGems() {
@@ -3055,15 +3068,20 @@
 
       document.getElementById('btn-clear-sel').disabled = cnt === 0 && ui.mode === 'normal';
 
-      const canPriv = yourTurn && state.players[0].privileges > 0 && !state.replenishedThisTurn &&
-        getAllValidLines(state.board).length > 0;
+      const hasPriv = yourTurn && state.players[0].privileges > 0 && getAllValidLines(state.board).length > 0;
+      const privBlockedByReplenish = hasPriv && state.replenishedThisTurn;
       const btnPriv = document.getElementById('btn-use-priv');
-      btnPriv.disabled = !canPriv;
+      btnPriv.disabled = !hasPriv;
+      btnPriv.classList.toggle('rule-blocked', privBlockedByReplenish);
       btnPriv.classList.toggle('active-mode', ui.mode === 'privilege');
+      btnPriv.title = privBlockedByReplenish
+        ? 'Regra oficial: Privilégio só pode ser usado ANTES de repor o tabuleiro neste turno.'
+        : 'Usar Privilégio';
       btnPriv.textContent = ui.mode === 'privilege' ? '✕' : `📜${state.players[0].privileges}`;
 
       const dockPriv = document.getElementById('dock-priv');
-      dockPriv.disabled = !canPriv;
+      dockPriv.disabled = !hasPriv;
+      dockPriv.classList.toggle('rule-blocked', privBlockedByReplenish);
       dockPriv.classList.toggle('active-mode', ui.mode === 'privilege');
 
       const canRep = yourTurn && state.bag.length > 0 && !state.replenishedThisTurn;
@@ -3190,14 +3208,20 @@
         ui.pendingReserveTarget = null;
       }
       renderBoard();
+      renderPyramid();
       renderActionButtons();
       renderStatus();
     });
 
     function togglePrivilegeMode() {
-      if (state.current !== 0 || state.players[0].privileges <= 0 || state.replenishedThisTurn) return;
+      if (state.current !== 0 || state.players[0].privileges <= 0) return;
+      if (state.replenishedThisTurn) {
+        showToast('Regra oficial: você só pode usar Privilégio ANTES de repor o tabuleiro no mesmo turno.');
+        return;
+      }
       ui.mode = ui.mode === 'privilege' ? 'normal' : 'privilege';
       ui.selectedCells = [];
+      ui.pendingGoldCell = null;
       renderAll();
     }
     document.getElementById('btn-use-priv').addEventListener('click', togglePrivilegeMode);
